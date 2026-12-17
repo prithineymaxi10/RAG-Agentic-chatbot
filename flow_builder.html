@@ -1,0 +1,2269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peersive · Flow Builder</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0e0e16;--surface:#16161f;--surface2:#1e1e2c;--surface3:#26263a;
+  --border:#22223a;--border2:#2e2e48;
+  --text:#f0f0f8;--text2:#9090b0;--text3:#606080;--muted:#404060;
+  --accent:#6366f1;--accent2:#818cf8;
+  --green:#10b981;--red:#ef4444;--amber:#f59e0b;
+  --blue:#3b82f6;--purple:#a855f7;--pink:#ec4899;--cyan:#06b6d4;
+  --font:"Plus Jakarta Sans",sans-serif;
+}
+html.light{
+  --bg:#f0f0f8;--surface:#fff;--surface2:#f5f5ff;--surface3:#eaeaf8;
+  --border:#e0e0f0;--border2:#d0d0e8;--text:#111128;--text2:#44445a;
+  --text3:#888898;--muted:#bbbbd0;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+html,body{height:100%;overflow:hidden;font-family:var(--font);background:var(--bg);color:var(--text);}
+@keyframes toastFade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+</style>
+<style>
+.fb-tb{padding:4px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;font-family:var(--font);transition:.12s;white-space:nowrap;}
+.fb-tb:hover{border-color:var(--accent);color:var(--accent);}
+.fb-pub-btn{padding:6px 14px;background:rgba(16,185,129,.15);border:1px solid rgba(16,185,129,.3);border-radius:8px;font-size:11px;font-weight:700;color:#10b981;cursor:pointer;font-family:var(--font);}
+.fb-pub-btn.unpub{background:rgba(239,68,68,.1);border-color:rgba(239,68,68,.3);color:#ef4444;}
+
+/* Palette */
+.fb-pal-item{display:flex;align-items:center;gap:8px;padding:7px 10px;cursor:grab;border-radius:8px;margin:2px 6px;font-size:11.5px;font-weight:600;color:var(--text2);border:1px solid transparent;transition:.1s;user-select:none;}
+.fb-pal-item:hover{background:var(--surface2);border-color:var(--border2);color:var(--text);}
+.fb-pal-icon{width:26px;height:26px;border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:13px;flex-shrink:0;}
+
+/* Nodes */
+.fb-node{position:absolute;width:208px;border-radius:12px;background:var(--surface);border:2px solid var(--border2);box-shadow:0 2px 12px rgba(0,0,0,.3);transition:border-color .12s,box-shadow .12s;user-select:none;}
+.fb-node:hover{border-color:var(--accent);box-shadow:0 4px 20px rgba(99,102,241,.2);}
+.fb-node.fb-sel{border-color:var(--accent) !important;box-shadow:0 0 0 3px rgba(99,102,241,.25),0 4px 20px rgba(99,102,241,.2) !important;}
+.fb-node-hdr{padding:9px 11px;border-radius:10px 10px 0 0;display:flex;align-items:center;gap:7px;font-size:11px;font-weight:700;}
+.fb-node-msg{padding:7px 11px 9px;font-size:11px;color:var(--text2);line-height:1.5;word-break:break-word;min-height:28px;}
+.fb-node-foot{padding:5px 9px 7px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:4px;}
+.fb-chip{padding:2px 8px;border-radius:99px;font-size:10px;font-weight:600;background:var(--surface2);border:1px solid var(--border2);color:var(--text3);}
+.fb-del-btn{position:absolute;top:7px;right:8px;width:18px;height:18px;border-radius:50%;background:rgba(239,68,68,.15);border:none;color:#ef4444;cursor:pointer;font-size:10px;align-items:center;justify-content:center;display:none;line-height:1;}
+.fb-node:hover .fb-del-btn{display:flex;}
+
+/* Ports */
+.fb-port{position:absolute;width:13px;height:13px;border-radius:50%;border:2.5px solid var(--accent);background:var(--surface);cursor:crosshair;z-index:20;transition:.12s;}
+.fb-port:hover,.fb-port.fb-port-hover{background:var(--accent);transform:scale(1.3);box-shadow:0 0 6px rgba(99,102,241,.5);}
+.fb-port-in{left:-7px;top:50%;transform:translateY(-50%);}
+.fb-port-out{right:-7px;top:50%;transform:translateY(-50%);}
+
+/* Props panel */
+.fb-pp-sec{padding:10px 0;border-bottom:1px solid var(--border);}
+.fb-pp-lbl{font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:5px;}
+.fb-pp-inp{width:100%;padding:7px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:12px;font-family:var(--font);outline:none;box-sizing:border-box;transition:.12s;}
+.fb-pp-inp:focus{border-color:var(--accent);}
+.fb-pp-ta{resize:vertical;min-height:60px;line-height:1.5;}
+
+/* Template cards */
+.fb-tpl-card{border:1px solid var(--border);border-radius:12px;padding:14px;cursor:pointer;transition:.15s;background:var(--surface2);}
+.fb-tpl-card:hover{border-color:var(--accent);background:rgba(99,102,241,.06);transform:translateY(-2px);box-shadow:0 4px 16px rgba(99,102,241,.15);}
+
+/* Flow rows */
+.fb-flow-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:10px;margin-bottom:7px;cursor:pointer;transition:.12s;}
+.fb-flow-row:hover{border-color:var(--accent);background:rgba(99,102,241,.05);}
+.fb-flow-row.fb-live{border-color:#10b981;background:rgba(16,185,129,.04);}
+</style>
+</head>
+<body>
+
+<!-- The flow builder panel takes the full viewport as standalone page -->
+<div id="flow-builder-panel" style="display:flex;position:fixed;inset:0;flex-direction:column;background:var(--bg);">
+
+  <!-- ── TOP BAR ─────────────────────────────────────────────────────────── -->
+  <div id="fb-topbar" style="height:50px;display:flex;align-items:center;gap:8px;padding:0 14px;background:var(--surface);border-bottom:1px solid var(--border);flex-shrink:0;z-index:10;">
+
+    <div style="display:flex;align-items:center;gap:6px;">
+      <a href="/" style="display:flex;align-items:center;gap:6px;text-decoration:none;">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="2.5"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="6" r="2"/><circle cx="12" cy="18" r="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="6" y1="8" x2="12" y2="16"/><line x1="18" y1="8" x2="12" y2="16"/></svg>
+        <span style="font-size:15px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">Peersive</span>
+      </a>
+      <span style="color:var(--border2);margin:0 4px;">|</span>
+      <span style="font-size:12px;font-weight:700;color:var(--text2);">Flow Builder</span>
+    </div>
+
+    <div style="width:1px;height:18px;background:var(--border2);"></div>
+    <input id="fb-flow-name" value="Untitled Flow" style="background:transparent;border:none;border-bottom:1px solid transparent;color:var(--text);font-size:13px;font-weight:700;font-family:var(--font);outline:none;min-width:150px;padding-bottom:1px;" onfocus="this.style.borderBottomColor='var(--accent)'" onblur="this.style.borderBottomColor='transparent'">
+    <span id="fb-badge" style="padding:2px 10px;border-radius:99px;font-size:10px;font-weight:700;background:rgba(99,102,241,.12);color:var(--accent);border:1px solid rgba(99,102,241,.3);">Draft</span>
+
+    <div style="display:flex;gap:4px;margin-left:8px;">
+      <button class="fb-tb" onclick="fbUndo()" title="Undo (Ctrl+Z)">↩ Undo</button>
+      <button class="fb-tb" onclick="fbRedo()" title="Redo (Ctrl+Y)">↪ Redo</button>
+      <div style="width:1px;height:20px;background:var(--border2);margin:0 2px;"></div>
+      <button class="fb-tb" onclick="fbZoomSet(fbZoom+.15)">＋</button>
+      <span id="fb-zlbl" style="font-size:11px;font-weight:700;color:var(--text2);min-width:38px;text-align:center;line-height:28px;">100%</span>
+      <button class="fb-tb" onclick="fbZoomSet(fbZoom-.15)">－</button>
+      <button class="fb-tb" onclick="fbFitScreen()" title="Fit all nodes">⊡ Fit</button>
+      <button class="fb-tb" onclick="fbZoomSet(1)">⌂ Reset</button>
+    </div>
+
+    <div style="margin-left:auto;display:flex;gap:6px;align-items:center;">
+      <button class="fb-tb" onclick="fbShowTemplates()">📋 Templates</button>
+      <button class="fb-tb" onclick="fbShowFlowsList()">📂 My Flows</button>
+      <button class="fb-tb" onclick="fbClearCanvas()">🗑 Clear</button>
+      <button class="fb-tb" onclick="toggleFBTheme()">🌙</button>
+      <button class="fb-tb" onclick="fbSaveFlow()" style="border-color:var(--accent);color:var(--accent);font-weight:700;">💾 Save</button>
+      <button id="fb-pub-btn" onclick="fbTogglePublish()" class="fb-pub-btn" style="display:none;">▶ Publish</button>
+      <a href="/" class="fb-tb" style="text-decoration:none;border-color:rgba(239,68,68,.4);color:#ef4444;">← Dashboard</a>
+    </div>
+  </div>
+
+  <!-- ── WORKSPACE ──────────────────────────────────────────────────────── -->
+  <div style="display:flex;flex:1;overflow:hidden;">
+
+    <!-- LEFT PALETTE -->
+    <div id="fb-palette-panel" style="width:196px;flex-shrink:0;background:var(--surface);border-right:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;">
+      <div style="padding:10px 12px 4px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);">Chat Nodes</div>
+      <div id="fb-pal-chat"></div>
+      <div style="padding:10px 12px 4px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#8b5cf6;">✦ AI / Knowledge</div>
+      <div id="fb-pal-ai"></div>
+      <div style="padding:10px 12px 4px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:#0ea5e9;">⚙ Logic / Flow</div>
+      <div id="fb-pal-logic"></div>
+      <div style="padding:10px 12px 4px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);">Actions</div>
+      <div id="fb-pal-action"></div>
+      <div style="padding:10px 12px 4px;margin-top:4px;border-top:1px solid var(--border);font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);">Tips</div>
+      <div style="padding:6px 12px 12px;font-size:10px;color:var(--muted);line-height:1.9;">
+        <b style="color:var(--text2);">Drag</b> node to canvas<br>
+        <b style="color:var(--text2);">● right port</b> → drag to connect<br>
+        <b style="color:var(--text2);">Click</b> node to edit<br>
+        <b style="color:var(--text2);">Del</b> key to delete selected<br>
+        <b style="color:var(--text2);">Ctrl+Z/Y</b> undo/redo<br>
+        <b style="color:var(--text2);">Scroll</b> to zoom<br>
+        <b style="color:var(--text2);">Drag canvas</b> to pan
+      </div>
+    </div>
+
+    <!-- CANVAS -->
+    <div id="fb-wrap" style="flex:1;position:relative;overflow:hidden;cursor:default;background:var(--bg);background-image:radial-gradient(circle,rgba(99,102,241,.18) 1px,transparent 1px);background-size:20px 20px;">
+      <canvas id="fb-canvas" style="position:absolute;top:0;left:0;pointer-events:none;"></canvas>
+      <div id="fb-nodes-layer" style="position:absolute;top:0;left:0;transform-origin:0 0;"></div>
+      <!-- Minimap -->
+      <div id="fb-minimap" style="position:absolute;bottom:14px;right:14px;width:152px;height:96px;background:var(--surface);border:1px solid var(--border2);border-radius:10px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.3);">
+        <canvas id="fb-mm-canvas" width="152" height="96"></canvas>
+        <div style="position:absolute;bottom:4px;right:6px;font-size:9px;color:var(--muted);font-weight:600;">MINIMAP</div>
+      </div>
+      <!-- Zoom pill -->
+      <div style="position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:var(--surface);border:1px solid var(--border2);border-radius:9px;padding:4px 10px;font-size:11px;font-weight:700;color:var(--text2);pointer-events:none;" id="fb-zoom-pill">100%</div>
+    </div>
+
+    <!-- RIGHT PROPS -->
+    <div id="fb-props" style="width:268px;flex-shrink:0;background:var(--surface);border-left:1px solid var(--border);overflow-y:auto;display:flex;flex-direction:column;">
+      <div style="padding:13px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <span style="font-size:12px;font-weight:800;color:var(--text);">Properties</span>
+        <span id="fb-bot-display" style="font-size:10px;color:var(--muted);"></span>
+      </div>
+      <div id="fb-props-body" style="padding:14px 16px;font-size:12px;color:var(--muted);">
+        Click a node to edit its properties.
+      </div>
+    </div>
+  </div>
+
+  <!-- ── MODALS ─────────────────────────────────────────────────────────── -->
+  <div id="fb-modal-flows" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.65);z-index:998;align-items:center;justify-content:center;">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;width:520px;max-height:75vh;display:flex;flex-direction:column;">
+      <div style="padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;">
+        <div style="font-size:14px;font-weight:800;">📂 My Flows</div>
+        <div style="display:flex;gap:8px;">
+          <button onclick="fbNewFlow()" style="padding:6px 14px;background:linear-gradient(135deg,var(--accent),#818cf8);color:white;border:none;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;">+ New Flow</button>
+          <button onclick="fbCloseModal('fb-modal-flows')" style="padding:4px 9px;background:transparent;border:1px solid var(--border2);border-radius:7px;font-size:12px;color:var(--muted);cursor:pointer;">✕</button>
+        </div>
+      </div>
+      <div id="fb-flows-body" style="overflow-y:auto;padding:14px 18px;min-height:80px;"></div>
+    </div>
+  </div>
+
+  <div id="fb-modal-templates" style="display:none;position:absolute;inset:0;background:rgba(0,0,0,.65);z-index:998;align-items:center;justify-content:center;">
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:16px;width:900px;max-height:88vh;display:flex;flex-direction:column;">
+      <div style="padding:16px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;flex-shrink:0;">
+        <div>
+          <div style="font-size:15px;font-weight:800;">📋 Flow Templates</div>
+          <div style="font-size:11px;color:var(--muted);margin-top:2px;">25 templates across 5 industries — click to load instantly</div>
+        </div>
+        <!-- Category filter -->
+        <div style="display:flex;gap:6px;align-items:center;">
+          <select id="fb-tpl-filter" onchange="fbRenderTemplates()" style="padding:5px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;color:var(--text);font-size:11px;font-family:var(--font);">
+            <option value="">All Categories</option>
+            <option value="E-Commerce">🛍 E-Commerce</option>
+            <option value="Healthcare">🏥 Healthcare</option>
+            <option value="Jobs & Recruitment">💼 Jobs</option>
+            <option value="Blog & Content">✍️ Blog</option>
+            <option value="SaaS & Tech">🚀 SaaS</option>
+            <option value="Real Estate">🏠 Real Estate</option>
+          </select>
+          <button onclick="fbCloseModal('fb-modal-templates')" style="padding:5px 11px;background:transparent;border:1px solid var(--border2);border-radius:7px;font-size:12px;color:var(--muted);cursor:pointer;">✕</button>
+        </div>
+      </div>
+      <div style="overflow-y:auto;padding:18px 22px;" id="fb-templates-body"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+'use strict';
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STATE
+   ═══════════════════════════════════════════════════════════════════════════ */
+let FB = {
+  nodes: [], edges: [],
+  zoom: 1, panX: 60, panY: 60,
+  selected: null,
+  connecting: null,
+  draggingNode: null,
+  panning: false, panSX: 0, panSY: 0,
+  undoStack: [], redoStack: [],
+  flowId: null, flowActive: false,
+  botId: '',
+  tempEdge: null,
+  ghostEl: null,
+  ghostType: null,
+  _flowTriggerKW: [],
+  _flowPriority: 0,
+};
+let _nodeCount = 0;
+const genId  = () => `n${++_nodeCount}_${Date.now()}`;
+const genEid = () => `e${Date.now()}${Math.random().toString(36).slice(2,5)}`;
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NODE DEFINITIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+const NODE_DEFS = [
+  // ── CHAT NODES ──────────────────────────────────────────────────────────
+  {type:'start',          cat:'chat',    icon:'▶',  label:'Start',              col:'#10b981',bg:'rgba(16,185,129,.18)', defMsg:'Welcome! How can I help you today?'},
+  {type:'message',        cat:'chat',    icon:'💬', label:'Message',             col:'#6366f1',bg:'rgba(99,102,241,.18)', defMsg:'Here is some information for you.'},
+  {type:'buttons',        cat:'chat',    icon:'🔘', label:'Quick Replies',       col:'#3b82f6',bg:'rgba(59,130,246,.18)', defMsg:'Please choose an option:'},
+  {type:'collect',        cat:'chat',    icon:'📝', label:'Collect Input',       col:'#a855f7',bg:'rgba(168,85,247,.18)', defMsg:'Could you share that with me?'},
+  {type:'email',          cat:'chat',    icon:'✉',  label:'Capture Email',       col:'#ec4899',bg:'rgba(236,72,153,.18)', defMsg:'May I have your email address?'},
+  {type:'phone',          cat:'chat',    icon:'📱', label:'Capture Phone',       col:'#f97316',bg:'rgba(249,115,22,.18)', defMsg:'Could I get your phone number?'},
+  {type:'condition',      cat:'chat',    icon:'⚡', label:'Condition / Branch',  col:'#f59e0b',bg:'rgba(245,158,11,.18)', defMsg:'Let me check that for you.'},
+  {type:'delay',          cat:'chat',    icon:'⏱', label:'Delay / Pause',       col:'#64748b',bg:'rgba(100,116,139,.18)',defMsg:''},
+  {type:'carousel',       cat:'chat',    icon:'🎠', label:'Carousel Cards',      col:'#06b6d4',bg:'rgba(6,182,212,.18)',  defMsg:'Take a look at these options:'},
+  {type:'rating',         cat:'chat',    icon:'⭐', label:'Rating / NPS',        col:'#eab308',bg:'rgba(234,179,8,.18)',  defMsg:'How would you rate your experience?'},
+  {type:'language',       cat:'chat',    icon:'🌐', label:'Language Picker',     col:'#14b8a6',bg:'rgba(20,184,166,.18)', defMsg:'Please select your preferred language:'},
+  // ── AI / KNOWLEDGE ──────────────────────────────────────────────────────
+  {type:'ai_response',    cat:'ai',      icon:'🤖', label:'AI Response',         col:'#8b5cf6',bg:'rgba(139,92,246,.18)', defMsg:''},
+  {type:'knowledge_base', cat:'ai',      icon:'📚', label:'Knowledge Base',      col:'#7c3aed',bg:'rgba(124,58,237,.18)', defMsg:'Let me look that up for you…'},
+  // ── LOGIC / CONTROL ─────────────────────────────────────────────────────
+  {type:'set_variable',   cat:'logic',   icon:'📦', label:'Set Variable',        col:'#0ea5e9',bg:'rgba(14,165,233,.18)', defMsg:''},
+  {type:'jump',           cat:'logic',   icon:'↩',  label:'Jump to Node',        col:'#6366f1',bg:'rgba(99,102,241,.12)', defMsg:''},
+  {type:'a_b_test',       cat:'logic',   icon:'🔀', label:'A/B Test Split',      col:'#d946ef',bg:'rgba(217,70,239,.18)', defMsg:''},
+  // ── ACTIONS ─────────────────────────────────────────────────────────────
+  {type:'handoff',        cat:'action',  icon:'👤', label:'Handoff to Agent',    col:'#ef4444',bg:'rgba(239,68,68,.18)',  defMsg:'Connecting you to a human agent. Please wait…'},
+  {type:'appointment',    cat:'action',  icon:'📅', label:'Book Appointment',    col:'#06b6d4',bg:'rgba(6,182,212,.18)',  defMsg:'Let me help you schedule an appointment!'},
+  {type:'webhook',        cat:'action',  icon:'🔌', label:'Webhook / API Call',  col:'#84cc16',bg:'rgba(132,204,22,.18)', defMsg:''},
+  {type:'send_email_node',cat:'action',  icon:'📧', label:'Send Email',          col:'#ec4899',bg:'rgba(236,72,153,.15)', defMsg:''},
+  {type:'url',            cat:'action',  icon:'🔗', label:'Open URL',            col:'#22c55e',bg:'rgba(34,197,94,.18)',  defMsg:''},
+  {type:'end',            cat:'action',  icon:'⏹', label:'End Chat',            col:'#94a3b8',bg:'rgba(148,163,184,.18)',defMsg:'Thank you! Have a great day 😊'},
+];
+const nd = t => NODE_DEFS.find(d=>d.type===t) || NODE_DEFS[1];
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TEMPLATES — 5 per category
+   ═══════════════════════════════════════════════════════════════════════════ */
+const TEMPLATES = {
+  'E-Commerce': {icon:'🛍', color:'#f59e0b', templates:[
+    {name:'Product Assistant',desc:'Help users find products & complete purchase',nodes:[
+      {id:'t1',type:'start',x:60,y:100,data:{message:"Hi! Welcome to our store 🛍 I'm here to help you find exactly what you need!"}},
+      {id:'t2',type:'buttons',x:340,y:100,data:{message:'What can I help you with today?',buttons:['Browse Products','Track My Order','Returns & Refunds','Talk to Support']}},
+      {id:'t3',type:'collect',x:620,y:40,data:{message:'What type of product are you looking for?',variable:'product_search'}},
+      {id:'t4',type:'collect',x:620,y:180,data:{message:'Please enter your order number:',variable:'order_number'}},
+      {id:'t5',type:'message',x:900,y:40,data:{message:"Great! Let me search for '{{product_search}}' for you. Here are our top matches! 🔍"}},
+      {id:'t6',type:'message',x:900,y:180,data:{message:"Found it! Your order #{{order_number}} is on its way 📦 Expected delivery: 2-3 business days."}},
+      {id:'t7',type:'handoff',x:620,y:300,data:{message:'Connecting you with our support team. They will be right with you!'}},
+      {id:'t8',type:'end',x:1180,y:100,data:{message:'Happy shopping! Let us know if you need anything else 🛒'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Browse Products'},
+      {id:'e3',source:'t2',target:'t4',label:'Track My Order'},
+      {id:'e4',source:'t2',target:'t7',label:'Talk to Support'},
+      {id:'e5',source:'t3',target:'t5',label:''},
+      {id:'e6',source:'t4',target:'t6',label:''},
+      {id:'e7',source:'t5',target:'t8',label:''},
+      {id:'e8',source:'t6',target:'t8',label:''}
+    ]},
+    {name:'Order Tracker',desc:'Track order status and provide updates',nodes:[
+      {id:'t1',type:'start',x:60,y:120,data:{message:'Hello! 📦 I can help you track your order.'}},
+      {id:'t2',type:'email',x:320,y:120,data:{message:'Please enter your email address to look up your order:',variable:'user_email'}},
+      {id:'t3',type:'collect',x:580,y:120,data:{message:'And your order number?',variable:'order_id'}},
+      {id:'t4',type:'message',x:840,y:120,data:{message:'✅ Found your order #{{order_id}}! Status: In Transit 🚚\nEstimated arrival: Tomorrow by 8PM'}},
+      {id:'t5',type:'buttons',x:1100,y:120,data:{message:'Is there anything else I can help with?',buttons:['Modify Order','Report Issue','All Good!']}},
+      {id:'t6',type:'handoff',x:1360,y:60,data:{message:'Connecting you to our order management team...'}},
+      {id:'t7',type:'end',x:1360,y:200,data:{message:'Great! Your order is on its way. Have a wonderful day! 🎉'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:'Modify Order'},
+      {id:'e6',source:'t5',target:'t6',label:'Report Issue'},
+      {id:'e7',source:'t5',target:'t7',label:'All Good!'}
+    ]},
+    {name:'Return & Refund',desc:'Guide users through return process',nodes:[
+      {id:'t1',type:'start',x:60,y:140,data:{message:'Hi! I can help you with returns and refunds 🔄'}},
+      {id:'t2',type:'buttons',x:320,y:140,data:{message:'What would you like to do?',buttons:['Start a Return','Check Refund Status','Exchange Item']}},
+      {id:'t3',type:'collect',x:600,y:60,data:{message:'Please enter your order number:',variable:'order_num'}},
+      {id:'t4',type:'buttons',x:600,y:200,data:{message:'What is the reason for the return?',buttons:['Wrong Item','Defective','Changed Mind','Other']}},
+      {id:'t5',type:'message',x:880,y:60,data:{message:'✅ Return initiated for order #{{order_num}}. Ship the item back using this prepaid label. Refund in 3-5 business days.'}},
+      {id:'t6',type:'email',x:880,y:200,data:{message:'Enter your email to check refund status:',variable:'email'}},
+      {id:'t7',type:'end',x:1140,y:140,data:{message:'Your return/refund is being processed. We will email you updates! 📧'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Start a Return'},
+      {id:'e3',source:'t2',target:'t6',label:'Check Refund Status'},
+      {id:'e4',source:'t3',target:'t4',label:''},
+      {id:'e5',source:'t4',target:'t5',label:''},
+      {id:'e6',source:'t5',target:'t7',label:''},
+      {id:'e7',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Flash Sale Bot',desc:'Promote sales and collect leads',nodes:[
+      {id:'t1',type:'start',x:60,y:140,data:{message:'🔥 FLASH SALE ALERT! Up to 70% off today only!'}},
+      {id:'t2',type:'buttons',x:320,y:140,data:{message:'Want to see the best deals?',buttons:['Yes! Show Me Deals 🎉','Maybe Later']}},
+      {id:'t3',type:'message',x:600,y:80,data:{message:'🎁 Top deals: \n• Shoes – 60% off\n• Electronics – 50% off\n• Clothing – 70% off\nSale ends in 3 hours!'}},
+      {id:'t4',type:'email',x:600,y:220,data:{message:'No worries! Enter your email to get deals sent to you:',variable:'email'}},
+      {id:'t5',type:'buttons',x:860,y:80,data:{message:'Want to shop now or get deal alerts?',buttons:['Shop Now 🛒','Get Deal Alerts 📧']}},
+      {id:'t6',type:'url',x:1100,y:40,data:{message:'Opening the sale for you!',url:'https://yourstore.com/sale'}},
+      {id:'t7',type:'end',x:1100,y:180,data:{message:'Great! Deal alerts have been set up. Happy Shopping! 🛍'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Yes! Show Me Deals 🎉'},
+      {id:'e3',source:'t2',target:'t4',label:'Maybe Later'},
+      {id:'e4',source:'t3',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:'Shop Now 🛒'},
+      {id:'e6',source:'t5',target:'t7',label:'Get Deal Alerts 📧'},
+      {id:'e7',source:'t4',target:'t7',label:''}
+    ]},
+    {name:'Product Recommender',desc:'Recommend products based on preferences',nodes:[
+      {id:'t1',type:'start',x:60,y:160,data:{message:'Hi! Let me help you find the perfect product 🎯'}},
+      {id:'t2',type:'buttons',x:320,y:160,data:{message:'What are you shopping for?',buttons:['For Myself','As a Gift','For Business']}},
+      {id:'t3',type:'collect',x:600,y:100,data:{message:'What is your budget range?',variable:'budget'}},
+      {id:'t4',type:'collect',x:600,y:240,data:{message:"Who is the gift for? (e.g. mom, friend, colleague)",variable:'gift_for'}},
+      {id:'t5',type:'message',x:880,y:160,data:{message:"Perfect! Based on your preferences, I recommend:\n🥇 Premium Choice – ${{budget}} range\n🥈 Best Value\n🥉 Budget Pick"}},
+      {id:'t6',type:'buttons',x:1140,y:160,data:{message:'Would you like to buy now?',buttons:['Buy Now','See More Options','Talk to Expert']}},
+      {id:'t7',type:'end',x:1400,y:160,data:{message:'Great choice! Added to cart. Happy Shopping! 🛒'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'For Myself'},
+      {id:'e3',source:'t2',target:'t4',label:'As a Gift'},
+      {id:'e4',source:'t2',target:'t3',label:'For Business'},
+      {id:'e5',source:'t3',target:'t5',label:''},
+      {id:'e6',source:'t4',target:'t5',label:''},
+      {id:'e7',source:'t5',target:'t6',label:''},
+      {id:'e8',source:'t6',target:'t7',label:'Buy Now'}
+    ]}
+  ]},
+
+  'Healthcare': {icon:'🏥', color:'#10b981', templates:[
+    {name:'Appointment Booking',desc:'Book medical appointments with doctor selection',nodes:[
+      {id:'t1',type:'start',x:60,y:140,data:{message:'Hello! Welcome to our healthcare portal 🏥 I can help you book an appointment.'}},
+      {id:'t2',type:'buttons',x:320,y:140,data:{message:'What type of consultation do you need?',buttons:['General Physician','Specialist','Dental','Mental Health']}},
+      {id:'t3',type:'email',x:600,y:60,data:{message:'Please provide your email for appointment confirmation:',variable:'patient_email'}},
+      {id:'t4',type:'collect',x:600,y:200,data:{message:'Briefly describe your symptoms or reason for visit:',variable:'symptoms'}},
+      {id:'t5',type:'appointment',x:880,y:140,data:{message:'Let me find available slots for you. Please select a convenient time:'}},
+      {id:'t6',type:'message',x:1140,y:140,data:{message:"✅ Appointment confirmed!\nDoctor will review your concern: {{symptoms}}\nConfirmation sent to {{patient_email}}"}},
+      {id:'t7',type:'end',x:1400,y:140,data:{message:'See you at your appointment! Arrive 10 mins early. Stay healthy! 💚'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'General Physician'},
+      {id:'e3',source:'t2',target:'t3',label:'Specialist'},
+      {id:'e4',source:'t2',target:'t3',label:'Dental'},
+      {id:'e5',source:'t2',target:'t3',label:'Mental Health'},
+      {id:'e6',source:'t3',target:'t4',label:''},
+      {id:'e7',source:'t4',target:'t5',label:''},
+      {id:'e8',source:'t5',target:'t6',label:''},
+      {id:'e9',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Symptom Checker',desc:'Initial symptom assessment and triage',nodes:[
+      {id:'t1',type:'start',x:60,y:160,data:{message:'Hi! I can help assess your symptoms and guide you to the right care 🩺'}},
+      {id:'t2',type:'collect',x:320,y:160,data:{message:'What symptoms are you experiencing?',variable:'symptoms'}},
+      {id:'t3',type:'buttons',x:580,y:160,data:{message:'How severe are your symptoms?',buttons:['Mild – Manageable','Moderate – Uncomfortable','Severe – Need Help Urgently']}},
+      {id:'t4',type:'message',x:860,y:80,data:{message:"For mild symptoms like {{symptoms}}, try rest, hydration, and OTC medication. Monitor for 24-48 hours."}},
+      {id:'t5',type:'appointment',x:860,y:200,data:{message:'I recommend seeing a doctor soon. Let me book an appointment for you:'}},
+      {id:'t6',type:'handoff',x:860,y:340,data:{message:'⚠️ Please call emergency services (108) immediately or visit the nearest ER. Our staff will guide you.'}},
+      {id:'t7',type:'end',x:1140,y:160,data:{message:'Take care! If symptoms worsen, please seek immediate medical attention 💚'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:'Mild – Manageable'},
+      {id:'e4',source:'t3',target:'t5',label:'Moderate – Uncomfortable'},
+      {id:'e5',source:'t3',target:'t6',label:'Severe – Need Help Urgently'},
+      {id:'e6',source:'t4',target:'t7',label:''},
+      {id:'e7',source:'t5',target:'t7',label:''}
+    ]},
+    {name:'Mental Health Support',desc:'Mental wellness check-in and resource guidance',nodes:[
+      {id:'t1',type:'start',x:60,y:160,data:{message:"Hello 💙 I'm here to support you. This is a safe, judgment-free space."}},
+      {id:'t2',type:'buttons',x:320,y:160,data:{message:'How are you feeling today?',buttons:['Anxious 😰','Stressed 😓','Depressed 😔','Just checking in 😊']}},
+      {id:'t3',type:'message',x:600,y:60,data:{message:"I hear you. Anxiety is tough. Let's work through this together 💙\nTry this: Take 5 deep breaths. Breathe in 4 counts, hold 4, out 4."}},
+      {id:'t4',type:'message',x:600,y:180,data:{message:"Stress can feel overwhelming. You're not alone 💙\nHere are some resources that might help you right now."}},
+      {id:'t5',type:'message',x:600,y:300,data:{message:"Thank you for reaching out. That takes courage 💙\nWould you like to speak with a mental health professional?"}},
+      {id:'t6',type:'buttons',x:880,y:220,data:{message:'Would you like to:',buttons:['Talk to a Counselor','Book Therapy Session','Self-Help Resources']}},
+      {id:'t7',type:'handoff',x:1140,y:140,data:{message:'Connecting you with a mental health counselor. You are not alone 💙'}},
+      {id:'t8',type:'appointment',x:1140,y:280,data:{message:'Let me schedule a therapy session for you:'}},
+      {id:'t9',type:'end',x:1400,y:200,data:{message:'Remember: It is okay to not be okay. Help is always available 💙 Take care!'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Anxious 😰'},
+      {id:'e3',source:'t2',target:'t4',label:'Stressed 😓'},
+      {id:'e4',source:'t2',target:'t5',label:'Depressed 😔'},
+      {id:'e5',source:'t2',target:'t6',label:'Just checking in 😊'},
+      {id:'e6',source:'t3',target:'t6',label:''},
+      {id:'e7',source:'t4',target:'t6',label:''},
+      {id:'e8',source:'t5',target:'t6',label:''},
+      {id:'e9',source:'t6',target:'t7',label:'Talk to a Counselor'},
+      {id:'e10',source:'t6',target:'t8',label:'Book Therapy Session'},
+      {id:'e11',source:'t6',target:'t9',label:'Self-Help Resources'},
+      {id:'e12',source:'t7',target:'t9',label:''},
+      {id:'e13',source:'t8',target:'t9',label:''}
+    ]},
+    {name:'Medicine Reminder',desc:'Help patients manage medications',nodes:[
+      {id:'t1',type:'start',x:60,y:140,data:{message:'Hello! I can help you manage your medication schedule 💊'}},
+      {id:'t2',type:'buttons',x:320,y:140,data:{message:'What would you like help with?',buttons:['Set Medication Reminder','Check Drug Interactions','Find Nearest Pharmacy','Speak to Pharmacist']}},
+      {id:'t3',type:'collect',x:600,y:60,data:{message:'What medication would you like to set a reminder for?',variable:'medicine_name'}},
+      {id:'t4',type:'collect',x:600,y:200,data:{message:'Enter the medications you are currently taking:',variable:'current_meds'}},
+      {id:'t5',type:'email',x:880,y:60,data:{message:'Enter your email to receive medication reminders:',variable:'email'}},
+      {id:'t6',type:'message',x:880,y:200,data:{message:"Checking interactions for: {{current_meds}}...\n✅ No major interactions found. Please consult your doctor for confirmation."}},
+      {id:'t7',type:'handoff',x:600,y:320,data:{message:'Connecting you to a licensed pharmacist...'}},
+      {id:'t8',type:'end',x:1140,y:160,data:{message:'Done! Your health management is set up. Stay healthy! 💚'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Set Medication Reminder'},
+      {id:'e3',source:'t2',target:'t4',label:'Check Drug Interactions'},
+      {id:'e4',source:'t2',target:'t7',label:'Speak to Pharmacist'},
+      {id:'e5',source:'t3',target:'t5',label:''},
+      {id:'e6',source:'t4',target:'t6',label:''},
+      {id:'e7',source:'t5',target:'t8',label:''},
+      {id:'e8',source:'t6',target:'t8',label:''}
+    ]},
+    {name:'Lab Results Guide',desc:'Help patients understand lab results',nodes:[
+      {id:'t1',type:'start',x:60,y:160,data:{message:'Hello! I can help you understand your lab results 🔬'}},
+      {id:'t2',type:'email',x:320,y:160,data:{message:'Please enter your registered email to access results:',variable:'patient_email'}},
+      {id:'t3',type:'buttons',x:580,y:160,data:{message:'Which test results would you like to review?',buttons:['Blood Work','Urine Test','X-Ray/Scan','COVID Test']}},
+      {id:'t4',type:'message',x:860,y:100,data:{message:'Your results have been found. \n✅ CBC: Normal\n⚠️ Vitamin D: Low (23 ng/mL) – Recommended: 30-100\nPlease consult your doctor.'}},
+      {id:'t5',type:'buttons',x:860,y:260,data:{message:'Would you like to:',buttons:['Book Follow-up','Talk to Doctor','Download Report']}},
+      {id:'t6',type:'appointment',x:1120,y:160,data:{message:'Scheduling a follow-up with your doctor:'}},
+      {id:'t7',type:'handoff',x:1120,y:320,data:{message:'Connecting you to the doctor for result clarification...'}},
+      {id:'t8',type:'end',x:1380,y:240,data:{message:'Your health is our priority. Take care! 💚'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t3',target:'t5',label:'COVID Test'},
+      {id:'e5',source:'t4',target:'t5',label:''},
+      {id:'e6',source:'t5',target:'t6',label:'Book Follow-up'},
+      {id:'e7',source:'t5',target:'t7',label:'Talk to Doctor'},
+      {id:'e8',source:'t5',target:'t8',label:'Download Report'},
+      {id:'e9',source:'t6',target:'t8',label:''},
+      {id:'e10',source:'t7',target:'t8',label:''}
+    ]}
+  ]},
+
+  'Jobs & Recruitment': {icon:'💼', color:'#6366f1', templates:[
+    {name:'Job Application',desc:'Guide candidates through application process',nodes:[
+      {id:'t1',type:'start',x:60,y:160,data:{message:'Hi! Welcome to our careers portal 💼 Excited to learn about you!'}},
+      {id:'t2',type:'buttons',x:320,y:160,data:{message:'What brings you here today?',buttons:['Apply for a Job','Check Application Status','Learn About Us','Talk to HR']}},
+      {id:'t3',type:'collect',x:600,y:80,data:{message:'What role are you applying for?',variable:'job_role'}},
+      {id:'t4',type:'collect',x:600,y:220,data:{message:'Enter your application ID:',variable:'app_id'}},
+      {id:'t5',type:'email',x:880,y:80,data:{message:'Great! Enter your email and we will send the application form for {{job_role}}:',variable:'applicant_email'}},
+      {id:'t6',type:'message',x:880,y:220,data:{message:"Application #{{app_id}} Status: ✅ Under Review\nExpected response: Within 5 business days."}},
+      {id:'t7',type:'handoff',x:600,y:360,data:{message:'Connecting you with our HR team...'}},
+      {id:'t8',type:'end',x:1140,y:160,data:{message:'Good luck with your application! We will be in touch soon 🚀'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Apply for a Job'},
+      {id:'e3',source:'t2',target:'t4',label:'Check Application Status'},
+      {id:'e4',source:'t2',target:'t7',label:'Talk to HR'},
+      {id:'e5',source:'t3',target:'t5',label:''},
+      {id:'e6',source:'t4',target:'t6',label:''},
+      {id:'e7',source:'t5',target:'t8',label:''},
+      {id:'e8',source:'t6',target:'t8',label:''}
+    ]},
+    {name:'Candidate Screening',desc:'Pre-screen candidates before HR review',nodes:[
+      {id:'t1',type:'start',x:60,y:200,data:{message:'Hello! Thank you for your interest 🎯 Let me ask a few quick questions.'}},
+      {id:'t2',type:'collect',x:300,y:200,data:{message:"What's your full name?",variable:'candidate_name'}},
+      {id:'t3',type:'collect',x:540,y:200,data:{message:'How many years of experience do you have in this field?',variable:'experience'}},
+      {id:'t4',type:'buttons',x:780,y:200,data:{message:'Are you open to:',buttons:['Full-time','Part-time','Remote Work','Relocation']}},
+      {id:'t5',type:'collect',x:1020,y:200,data:{message:'What is your expected salary range?',variable:'salary_exp'}},
+      {id:'t6',type:'email',x:1260,y:200,data:{message:'Please share your email. We will send next steps to {{candidate_name}}:',variable:'email'}},
+      {id:'t7',type:'end',x:1500,y:200,data:{message:"Thank you {{candidate_name}}! Our HR team will review and reach out within 3 days 🎉"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:''},
+      {id:'e6',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Interview Scheduler',desc:'Schedule interviews for shortlisted candidates',nodes:[
+      {id:'t1',type:'start',x:60,y:160,data:{message:"Congratulations! 🎉 You've been shortlisted. Let's schedule your interview."}},
+      {id:'t2',type:'buttons',x:320,y:160,data:{message:'What type of interview are you scheduling?',buttons:['Video Call','In-Person','Phone Screen']}},
+      {id:'t3',type:'appointment',x:600,y:160,data:{message:'Please select a time slot for your interview:'}},
+      {id:'t4',type:'email',x:860,y:160,data:{message:'Email address for sending interview confirmation:',variable:'interview_email'}},
+      {id:'t5',type:'message',x:1120,y:160,data:{message:"✅ Interview scheduled!\nYou'll receive a confirmation at {{interview_email}} with the meeting link/address."}},
+      {id:'t6',type:'buttons',x:1380,y:160,data:{message:'Anything else?',buttons:['Preparation Tips','Company Info','Reschedule']}},
+      {id:'t7',type:'end',x:1640,y:160,data:{message:"Best of luck with your interview! You've got this 💪"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:''},
+      {id:'e6',source:'t6',target:'t7',label:'Preparation Tips'},
+      {id:'e7',source:'t6',target:'t7',label:'Company Info'}
+    ]},
+    {name:'Onboarding Flow',desc:'Welcome new employees and collect info',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Welcome to the team! 🎉 I'm your onboarding assistant. Let's get you set up!"}},
+      {id:'t2',type:'collect',x:320,y:180,data:{message:'What is your full name?',variable:'emp_name'}},
+      {id:'t3',type:'collect',x:560,y:180,data:{message:'What is your employee ID?',variable:'emp_id'}},
+      {id:'t4',type:'buttons',x:800,y:180,data:{message:'Welcome {{emp_name}}! What do you need help with?',buttons:['IT Setup','HR Documents','Office Tour','Meet the Team']}},
+      {id:'t5',type:'message',x:1060,y:100,data:{message:'IT will contact you within 2 hours to set up your laptop, email, and access cards 💻'}},
+      {id:'t6',type:'message',x:1060,y:280,data:{message:"Please complete these documents: \n1. Employment Contract\n2. Bank Details Form\n3. ID Verification\nCheck your email for links!"}},
+      {id:'t7',type:'handoff',x:1320,y:180,data:{message:'Connecting you with your buddy from the team. Say hello! 👋'}},
+      {id:'t8',type:'end',x:1580,y:180,data:{message:"You're all set {{emp_name}}! Excited to have you on board 🚀"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:'IT Setup'},
+      {id:'e5',source:'t4',target:'t6',label:'HR Documents'},
+      {id:'e6',source:'t4',target:'t7',label:'Meet the Team'},
+      {id:'e7',source:'t5',target:'t8',label:''},
+      {id:'e8',source:'t6',target:'t8',label:''},
+      {id:'e9',source:'t7',target:'t8',label:''}
+    ]},
+    {name:'Employee Support',desc:'Internal HR support for employees',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:'Hi! 👋 How can HR help you today?'}},
+      {id:'t2',type:'buttons',x:300,y:180,data:{message:'What do you need help with?',buttons:['Leave Application','Payslip','Policy Queries','Grievance']}},
+      {id:'t3',type:'collect',x:560,y:80,data:{message:'How many days of leave do you need?',variable:'leave_days'}},
+      {id:'t4',type:'message',x:560,y:220,data:{message:"Your payslip for the current month has been emailed to you. Check your inbox 📧"}},
+      {id:'t5',type:'message',x:560,y:340,data:{message:"Our key policies are in the company handbook. Shall I email you a specific policy?"}},
+      {id:'t6',type:'handoff',x:560,y:460,data:{message:'Connecting you to HR for confidential grievance handling...'}},
+      {id:'t7',type:'message',x:820,y:80,data:{message:"✅ Leave request submitted for {{leave_days}} days. Manager will approve within 24 hours."}},
+      {id:'t8',type:'end',x:1060,y:200,data:{message:'Is there anything else HR can help with? 😊'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Leave Application'},
+      {id:'e3',source:'t2',target:'t4',label:'Payslip'},
+      {id:'e4',source:'t2',target:'t5',label:'Policy Queries'},
+      {id:'e5',source:'t2',target:'t6',label:'Grievance'},
+      {id:'e6',source:'t3',target:'t7',label:''},
+      {id:'e7',source:'t4',target:'t8',label:''},
+      {id:'e8',source:'t5',target:'t8',label:''},
+      {id:'e9',source:'t7',target:'t8',label:''}
+    ]}
+  ]},
+
+  'Blog & Content': {icon:'✍️', color:'#a855f7', templates:[
+    {name:'Content Discovery',desc:'Help readers find relevant articles',nodes:[
+      {id:'t1',type:'start',x:60,y:160,data:{message:"Hi there! ✍️ I'll help you find the perfect content to read today."}},
+      {id:'t2',type:'buttons',x:320,y:160,data:{message:'What topics interest you?',buttons:['Technology','Business','Lifestyle','Health & Fitness']}},
+      {id:'t3',type:'condition',x:600,y:160,data:{message:'Any specific area within that topic?',options:['Beginner','Intermediate','Expert']}},
+      {id:'t4',type:'message',x:880,y:80,data:{message:"Here are our top beginner articles for you:\n📖 'Getting Started Guide'\n📖 '10 Tips for Beginners'\n📖 'Common Mistakes to Avoid'"}},
+      {id:'t5',type:'message',x:880,y:240,data:{message:"Deep-dive articles for you:\n📖 'Advanced Strategies Guide'\n📖 'Expert Case Studies'\n📖 'Research Roundup 2024'"}},
+      {id:'t6',type:'email',x:1140,y:160,data:{message:'Subscribe for weekly content matching your interests:',variable:'sub_email'}},
+      {id:'t7',type:'end',x:1400,y:160,data:{message:"Happy reading! 📚 New content drops every Tuesday. Don't miss it!"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:'Beginner'},
+      {id:'e4',source:'t3',target:'t5',label:'Intermediate'},
+      {id:'e5',source:'t3',target:'t5',label:'Expert'},
+      {id:'e6',source:'t4',target:'t6',label:''},
+      {id:'e7',source:'t5',target:'t6',label:''},
+      {id:'e8',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Newsletter Signup',desc:'Convert visitors into newsletter subscribers',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Hey! 👋 Love what you're reading? Get the best articles delivered weekly."}},
+      {id:'t2',type:'buttons',x:320,y:180,data:{message:'What kind of content do you enjoy?',buttons:['How-To Guides','News & Trends','Interviews','Case Studies']}},
+      {id:'t3',type:'collect',x:580,y:180,data:{message:'What is your first name?',variable:'first_name'}},
+      {id:'t4',type:'email',x:820,y:180,data:{message:"Great {{first_name}}! Where shall we send your weekly digest?",variable:'email'}},
+      {id:'t5',type:'message',x:1060,y:180,data:{message:"🎉 You're subscribed {{first_name}}!\nEvery Tuesday you'll get the best articles hand-picked for you.\nCheck your inbox for a welcome email!"}},
+      {id:'t6',type:'end',x:1300,y:180,data:{message:"Welcome to the community! Share us with a friend? 📲"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:''}
+    ]},
+    {name:'Guest Post Submission',desc:'Handle guest contributor applications',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:'Hello! Want to write for us? ✍️ We love fresh voices!'}},
+      {id:'t2',type:'buttons',x:300,y:180,data:{message:'Are you:',buttons:['First-time Contributor','Regular Contributor','Brand/Agency']}},
+      {id:'t3',type:'collect',x:540,y:180,data:{message:"What's your blog/article topic idea?",variable:'article_topic'}},
+      {id:'t4',type:'collect',x:780,y:180,data:{message:'Please share your website or portfolio link:',variable:'portfolio'}},
+      {id:'t5',type:'email',x:1020,y:180,data:{message:'Where should we send editorial feedback?',variable:'writer_email'}},
+      {id:'t6',type:'message',x:1260,y:180,data:{message:"✅ Pitch received for '{{article_topic}}'!\nOur editorial team will review and respond within 5 business days."}},
+      {id:'t7',type:'end',x:1500,y:180,data:{message:"Excited to potentially feature your work! Talk soon ✍️"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:''},
+      {id:'e6',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Content Feedback',desc:'Collect reader feedback and ratings',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Hi! Finished reading? 📖 We'd love your quick feedback!"}},
+      {id:'t2',type:'buttons',x:300,y:180,data:{message:'How would you rate this article?',buttons:['⭐⭐⭐⭐⭐ Excellent','⭐⭐⭐⭐ Good','⭐⭐⭐ Average','⭐⭐ Needs Work']}},
+      {id:'t3',type:'collect',x:560,y:100,data:{message:'What did you love most about this article?',variable:'positive_feedback'}},
+      {id:'t4',type:'collect',x:560,y:260,data:{message:'What could we improve?',variable:'improvement'}},
+      {id:'t5',type:'buttons',x:820,y:180,data:{message:'Would you like to:',buttons:['Read Similar Articles','Subscribe to Newsletter','Share This Article']}},
+      {id:'t6',type:'email',x:1080,y:120,data:{message:'Subscribe for more great content:',variable:'email'}},
+      {id:'t7',type:'end',x:1340,y:180,data:{message:"Thank you for the feedback! It helps us write better content for you 💜"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'⭐⭐⭐⭐⭐ Excellent'},
+      {id:'e3',source:'t2',target:'t3',label:'⭐⭐⭐⭐ Good'},
+      {id:'e4',source:'t2',target:'t4',label:'⭐⭐⭐ Average'},
+      {id:'e5',source:'t2',target:'t4',label:'⭐⭐ Needs Work'},
+      {id:'e6',source:'t3',target:'t5',label:''},
+      {id:'e7',source:'t4',target:'t5',label:''},
+      {id:'e8',source:'t5',target:'t6',label:'Subscribe to Newsletter'},
+      {id:'e9',source:'t5',target:'t7',label:'Read Similar Articles'},
+      {id:'e10',source:'t5',target:'t7',label:'Share This Article'},
+      {id:'e11',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Podcast Listener',desc:'Engage podcast audience and grow subscribers',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Hey listener! 🎧 Welcome to our podcast community!"}},
+      {id:'t2',type:'buttons',x:300,y:180,data:{message:'What would you like to do?',buttons:['Find an Episode','Subscribe','Leave a Review','Guest Suggestion']}},
+      {id:'t3',type:'collect',x:560,y:80,data:{message:'What topic or guest are you searching for?',variable:'search_term'}},
+      {id:'t4',type:'email',x:560,y:220,data:{message:"Subscribe to get new episodes delivered to you:",variable:'pod_email'}},
+      {id:'t5',type:'message',x:820,y:80,data:{message:"🎙 Found episodes on '{{search_term}}':\n• Ep 42: Deep Dive\n• Ep 67: Expert Interview\n• Ep 89: Roundtable Discussion"}},
+      {id:'t6',type:'collect',x:560,y:360,data:{message:"Who would you like us to invite as a guest?",variable:'guest_suggestion'}},
+      {id:'t7',type:'end',x:1080,y:200,data:{message:"Thanks for being part of our podcast community! 🎧 New episodes every Friday!"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Find an Episode'},
+      {id:'e3',source:'t2',target:'t4',label:'Subscribe'},
+      {id:'e4',source:'t2',target:'t6',label:'Guest Suggestion'},
+      {id:'e5',source:'t3',target:'t5',label:''},
+      {id:'e6',source:'t4',target:'t7',label:''},
+      {id:'e7',source:'t5',target:'t7',label:''},
+      {id:'e8',source:'t6',target:'t7',label:''}
+    ]}
+  ]},
+
+  'SaaS & Tech': {icon:'🚀', color:'#3b82f6', templates:[
+    {name:'Product Demo',desc:'Qualify leads and schedule product demos',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Hi there! 👋 Interested in seeing our product in action? Let's set up a demo!"}},
+      {id:'t2',type:'collect',x:300,y:180,data:{message:'What is your name?',variable:'lead_name'}},
+      {id:'t3',type:'collect',x:540,y:180,data:{message:'What company are you from, {{lead_name}}?',variable:'company'}},
+      {id:'t4',type:'buttons',x:780,y:180,data:{message:'What is your team size?',buttons:['1-10','11-50','51-200','200+']}},
+      {id:'t5',type:'buttons',x:1020,y:180,data:{message:'What is your main use case?',buttons:['Customer Support','Sales Automation','Internal Tools','Other']}},
+      {id:'t6',type:'appointment',x:1260,y:180,data:{message:'Great! Scheduling a personalized demo for {{company}}:'}},
+      {id:'t7',type:'email',x:1500,y:180,data:{message:'Where should we send the demo confirmation?',variable:'email'}},
+      {id:'t8',type:'end',x:1740,y:180,data:{message:"Demo booked! Our team at Peersive is excited to show you what we can do 🚀"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:''},
+      {id:'e6',source:'t6',target:'t7',label:''},
+      {id:'e7',source:'t7',target:'t8',label:''}
+    ]},
+    {name:'Trial Onboarding',desc:'Onboard new trial users step by step',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Welcome! 🎉 You've started your free trial. Let's get you set up in 2 minutes!"}},
+      {id:'t2',type:'collect',x:300,y:180,data:{message:'What is your primary goal with our tool?',variable:'goal'}},
+      {id:'t3',type:'buttons',x:540,y:180,data:{message:'How did you hear about us?',buttons:['Google Search','Social Media','Friend/Colleague','Review Site']}},
+      {id:'t4',type:'message',x:780,y:180,data:{message:"Perfect! Based on your goal '{{goal}}', here's your personalized setup guide:\n✅ Step 1: Connect your data\n✅ Step 2: Configure settings\n✅ Step 3: Invite your team"}},
+      {id:'t5',type:'buttons',x:1020,y:180,data:{message:'Would you like help with:',buttons:['Quick Setup Walkthrough','Watch Video Tutorial','Talk to Support']}},
+      {id:'t6',type:'handoff',x:1260,y:260,data:{message:'Connecting you with a product specialist for personalized setup...'}},
+      {id:'t7',type:'end',x:1260,y:120,data:{message:"You're all set! Your 14-day trial starts now. Need help? Just ask! 🚀"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t7',label:'Quick Setup Walkthrough'},
+      {id:'e6',source:'t5',target:'t7',label:'Watch Video Tutorial'},
+      {id:'e7',source:'t5',target:'t6',label:'Talk to Support'},
+      {id:'e8',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Technical Support',desc:'Diagnose and resolve technical issues',nodes:[
+      {id:'t1',type:'start',x:60,y:200,data:{message:"Hello! I'm your technical support assistant 🔧 Let's fix this together."}},
+      {id:'t2',type:'buttons',x:300,y:200,data:{message:'What type of issue are you experiencing?',buttons:['Login/Access','Performance','Integration','Billing','Feature Not Working']}},
+      {id:'t3',type:'collect',x:560,y:120,data:{message:'Please describe the issue in detail:',variable:'issue_desc'}},
+      {id:'t4',type:'message',x:560,y:280,data:{message:"For login issues, try:\n1. Clear browser cache\n2. Reset password\n3. Check if Caps Lock is on\nStill not working?"}},
+      {id:'t5',type:'condition',x:820,y:200,data:{message:'Did that resolve the issue?',options:['Yes, Fixed!','No, Still Broken']}},
+      {id:'t6',type:'end',x:1080,y:120,data:{message:"Glad we fixed it! 🎉 Let me know if anything else comes up."}},
+      {id:'t7',type:'handoff',x:1080,y:300,data:{message:'Connecting you with a senior engineer. Please share screen when prompted.'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Feature Not Working'},
+      {id:'e3',source:'t2',target:'t4',label:'Login/Access'},
+      {id:'e4',source:'t2',target:'t3',label:'Performance'},
+      {id:'e5',source:'t2',target:'t3',label:'Integration'},
+      {id:'e6',source:'t3',target:'t5',label:''},
+      {id:'e7',source:'t4',target:'t5',label:''},
+      {id:'e8',source:'t5',target:'t6',label:'Yes, Fixed!'},
+      {id:'e9',source:'t5',target:'t7',label:'No, Still Broken'}
+    ]},
+    {name:'Upgrade & Pricing',desc:'Guide users to the right pricing plan',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Hi! Looking to upgrade? Let me find the perfect plan for you 💎"}},
+      {id:'t2',type:'buttons',x:300,y:180,data:{message:'What is your current plan?',buttons:['Free Tier','Starter','Growth','Enterprise']}},
+      {id:'t3',type:'buttons',x:540,y:180,data:{message:'What features do you need most?',buttons:['More Users','API Access','Priority Support','Custom Integrations']}},
+      {id:'t4',type:'message',x:780,y:100,data:{message:"Based on your needs, I recommend the **Growth Plan** at ₹2,499/month:\n✅ 5 bots\n✅ Unlimited chats\n✅ API access\n✅ Priority support"}},
+      {id:'t5',type:'message',x:780,y:280,data:{message:"For Enterprise needs, we offer custom pricing with:\n✅ Unlimited everything\n✅ Dedicated account manager\n✅ SLA guarantee"}},
+      {id:'t6',type:'buttons',x:1040,y:180,data:{message:'Ready to upgrade?',buttons:['Upgrade Now','Talk to Sales','Need More Info']}},
+      {id:'t7',type:'handoff',x:1300,y:260,data:{message:'Connecting you with our sales team for enterprise pricing...'}},
+      {id:'t8',type:'url',x:1300,y:120,data:{message:'Taking you to the upgrade page!',url:'https://peersive.com/pricing'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:'More Users'},
+      {id:'e4',source:'t3',target:'t4',label:'API Access'},
+      {id:'e5',source:'t3',target:'t5',label:'Custom Integrations'},
+      {id:'e6',source:'t4',target:'t6',label:''},
+      {id:'e7',source:'t5',target:'t6',label:''},
+      {id:'e8',source:'t6',target:'t8',label:'Upgrade Now'},
+      {id:'e9',source:'t6',target:'t7',label:'Talk to Sales'},
+      {id:'e10',source:'t6',target:'t7',label:'Need More Info'}
+    ]},
+    {name:'Churn Prevention',desc:'Re-engage users who want to cancel',nodes:[
+      {id:'t1',type:'start',x:60,y:200,data:{message:"Hi, we noticed you might be thinking of leaving 😔 Can we help?"}},
+      {id:'t2',type:'buttons',x:300,y:200,data:{message:"What's making you consider cancelling?",buttons:['Too Expensive','Missing Features','Not Using It','Found Alternative','Technical Issues']}},
+      {id:'t3',type:'message',x:560,y:100,data:{message:"We hear you on pricing! 💰 We can offer:\n🎁 30% discount for 3 months\n🎁 Downgrade to starter plan\nWould either work for you?"}},
+      {id:'t4',type:'collect',x:560,y:280,data:{message:"What feature do you need that we don't have?",variable:'missing_feature'}},
+      {id:'t5',type:'handoff',x:820,y:180,data:{message:"Let me connect you with our customer success team. They're here to help you get the most value!"}},
+      {id:'t6',type:'message',x:820,y:340,data:{message:"We've logged your request for '{{missing_feature}}'. Our product team will review it. Thank you for the feedback!"}},
+      {id:'t7',type:'end',x:1080,y:240,data:{message:"We're glad you're giving us another chance! Your loyalty means everything to us 💙"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Too Expensive'},
+      {id:'e3',source:'t2',target:'t4',label:'Missing Features'},
+      {id:'e4',source:'t2',target:'t5',label:'Not Using It'},
+      {id:'e5',source:'t2',target:'t5',label:'Found Alternative'},
+      {id:'e6',source:'t2',target:'t5',label:'Technical Issues'},
+      {id:'e7',source:'t3',target:'t7',label:''},
+      {id:'e8',source:'t4',target:'t6',label:''},
+      {id:'e9',source:'t5',target:'t7',label:''},
+      {id:'e10',source:'t6',target:'t7',label:''}
+    ]}
+  ]},
+
+  'Real Estate': {icon:'🏠', color:'#06b6d4', templates:[
+    {name:'Property Finder',desc:'Help buyers find their ideal property',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Welcome! 🏠 Let me help you find your dream property."}},
+      {id:'t2',type:'buttons',x:300,y:180,data:{message:'Are you looking to:',buttons:['Buy a Property','Rent a Property','Sell My Property','Property Valuation']}},
+      {id:'t3',type:'buttons',x:560,y:100,data:{message:'What type of property?',buttons:['Apartment','Villa','Plot','Commercial']}},
+      {id:'t4',type:'collect',x:560,y:260,data:{message:'What is your budget range?',variable:'budget'}},
+      {id:'t5',type:'collect',x:820,y:100,data:{message:'Preferred location/area?',variable:'location'}},
+      {id:'t6',type:'appointment',x:820,y:260,data:{message:'Let me schedule a site visit for you:'}},
+      {id:'t7',type:'email',x:1080,y:180,data:{message:'Enter your email for property alerts:',variable:'buyer_email'}},
+      {id:'t8',type:'end',x:1320,y:180,data:{message:"Our property experts will reach out shortly! Happy house hunting 🏡"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Buy a Property'},
+      {id:'e3',source:'t2',target:'t3',label:'Rent a Property'},
+      {id:'e4',source:'t2',target:'t4',label:'Sell My Property'},
+      {id:'e5',source:'t3',target:'t5',label:''},
+      {id:'e6',source:'t4',target:'t6',label:''},
+      {id:'e7',source:'t5',target:'t6',label:''},
+      {id:'e8',source:'t6',target:'t7',label:''},
+      {id:'e9',source:'t7',target:'t8',label:''}
+    ]},
+    {name:'Home Loan Assistant',desc:'Guide users through home loan process',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Hello! 🏦 I can help you understand your home loan options."}},
+      {id:'t2',type:'collect',x:300,y:180,data:{message:'What is the property value you are considering?',variable:'property_value'}},
+      {id:'t3',type:'collect',x:540,y:180,data:{message:'What is your monthly income?',variable:'income'}},
+      {id:'t4',type:'message',x:780,y:180,data:{message:"Based on ₹{{income}}/month income:\n✅ Eligible loan: ~₹{{property_value}} (80% LTV)\n✅ EMI estimate: ₹35,000/month at 8.5% for 20 years\n✅ Processing time: 7-10 business days"}},
+      {id:'t5',type:'buttons',x:1040,y:180,data:{message:'Would you like to:',buttons:['Apply Now','Talk to Loan Officer','Compare Rates','Calculate EMI']}},
+      {id:'t6',type:'appointment',x:1300,y:100,data:{message:'Schedule a meeting with our loan officer:'}},
+      {id:'t7',type:'end',x:1300,y:280,data:{message:"Your home ownership dream is within reach! We will guide you every step 🏠"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:'Talk to Loan Officer'},
+      {id:'e6',source:'t5',target:'t7',label:'Apply Now'},
+      {id:'e7',source:'t5',target:'t7',label:'Compare Rates'},
+      {id:'e8',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Tenant Support',desc:'Handle tenant queries and maintenance',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Hello Tenant! 🏠 How can we assist you today?"}},
+      {id:'t2',type:'buttons',x:300,y:180,data:{message:'What do you need help with?',buttons:['Maintenance Request','Rent Payment','Lease Renewal','Complaint','Move Out']}},
+      {id:'t3',type:'collect',x:560,y:80,data:{message:'Please describe the maintenance issue:',variable:'issue'}},
+      {id:'t4',type:'message',x:560,y:220,data:{message:"You can pay rent via:\n• Bank transfer\n• UPI: pay@property\n• Online portal\nShare payment screenshot after transfer."}},
+      {id:'t5',type:'appointment',x:560,y:360,data:{message:'Schedule a renewal meeting with the property manager:'}},
+      {id:'t6',type:'handoff',x:820,y:80,data:{message:"Logging your maintenance request for '{{issue}}'. Technician will visit within 24 hours."}},
+      {id:'t7',type:'end',x:1080,y:200,data:{message:'Your request has been noted. Is there anything else we can help with? 😊'}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:'Maintenance Request'},
+      {id:'e3',source:'t2',target:'t4',label:'Rent Payment'},
+      {id:'e4',source:'t2',target:'t5',label:'Lease Renewal'},
+      {id:'e5',source:'t2',target:'t6',label:'Complaint'},
+      {id:'e6',source:'t3',target:'t6',label:''},
+      {id:'e7',source:'t4',target:'t7',label:''},
+      {id:'e8',source:'t5',target:'t7',label:''},
+      {id:'e9',source:'t6',target:'t7',label:''}
+    ]},
+    {name:'Property Valuation',desc:'Estimate property value for sellers',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Hello! 📊 Want to know what your property is worth? Let me help!"}},
+      {id:'t2',type:'collect',x:300,y:180,data:{message:'What is your property address?',variable:'address'}},
+      {id:'t3',type:'buttons',x:540,y:180,data:{message:'Type of property:',buttons:['Apartment','Independent House','Villa','Commercial']}},
+      {id:'t4',type:'collect',x:780,y:180,data:{message:'Property size in sq.ft?',variable:'size'}},
+      {id:'t5',type:'message',x:1020,y:180,data:{message:"📊 Estimated Valuation for {{address}}:\n\n💰 Market Value: ₹85-95 Lakh\n📈 Appreciation: +12% last year\n⏱ Best time to sell: Q1 2025\n\nWant a detailed report?"}},
+      {id:'t6',type:'buttons',x:1260,y:180,data:{message:'Next steps:',buttons:['Get Detailed Report','List My Property','Talk to Agent']}},
+      {id:'t7',type:'handoff',x:1500,y:260,data:{message:'Connecting you with a senior real estate agent...'}},
+      {id:'t8',type:'end',x:1500,y:120,data:{message:"Report on its way! 📧 Our agents will contact you within 2 hours."}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:''},
+      {id:'e6',source:'t6',target:'t8',label:'Get Detailed Report'},
+      {id:'e7',source:'t6',target:'t8',label:'List My Property'},
+      {id:'e8',source:'t6',target:'t7',label:'Talk to Agent'},
+      {id:'e9',source:'t7',target:'t8',label:''}
+    ]},
+    {name:'Open House Bot',desc:'Engage visitors during open house events',nodes:[
+      {id:'t1',type:'start',x:60,y:180,data:{message:"Welcome to our Open House! 🏡 So glad you could make it!"}},
+      {id:'t2',type:'collect',x:300,y:180,data:{message:"What's your name?",variable:'visitor_name'}},
+      {id:'t3',type:'buttons',x:540,y:180,data:{message:"Welcome {{visitor_name}}! What brings you here today?",buttons:['First-Time Buyer','Investor','Just Browsing','Looking to Upgrade']}},
+      {id:'t4',type:'message',x:780,y:180,data:{message:"Great! Here's what makes this property special:\n🏊 Swimming pool\n🏋 Gym\n🛡 24/7 Security\n🌳 2 acres of greenery\n🏫 School nearby"}},
+      {id:'t5',type:'email',x:1020,y:180,data:{message:'Would you like detailed brochure and pricing sent to you?',variable:'visitor_email'}},
+      {id:'t6',type:'appointment',x:1260,y:180,data:{message:'Schedule a one-on-one with our sales consultant:'}},
+      {id:'t7',type:'end',x:1500,y:180,data:{message:"Lovely meeting you {{visitor_name}}! We hope to welcome you as a neighbor soon 🏡"}}
+    ],edges:[
+      {id:'e1',source:'t1',target:'t2',label:''},
+      {id:'e2',source:'t2',target:'t3',label:''},
+      {id:'e3',source:'t3',target:'t4',label:''},
+      {id:'e4',source:'t4',target:'t5',label:''},
+      {id:'e5',source:'t5',target:'t6',label:''},
+      {id:'e6',source:'t6',target:'t7',label:''}
+    ]}
+  ]}
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   OPEN / CLOSE
+   ═══════════════════════════════════════════════════════════════════════════ */
+window.openFlowBuilder = async function(botIdOverride) {
+  if (botIdOverride) FB.botId = botIdOverride;
+  // Called from initStandalone — all setup done there
+};
+window.closeFlowBuilder = function() { window.location.href = '/'; };
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PALETTE BUILD
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbBuildPalette() {
+  ['chat','ai','logic','action'].forEach(cat => {
+    const el = document.getElementById('fb-pal-'+cat);
+    if (!el) return;
+    el.innerHTML = '';
+    NODE_DEFS.filter(n=>n.cat===cat).forEach(cfg => {
+      const div = document.createElement('div');
+      div.className = 'fb-pal-item';
+      div.innerHTML = `<div class="fb-pal-icon" style="background:${cfg.bg};color:${cfg.col};">${cfg.icon}</div>${cfg.label}`;
+      div.addEventListener('mousedown', e => { e.preventDefault(); fbPaletteDragStart(e, cfg); });
+      el.appendChild(div);
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PALETTE DRAG  (mousedown → follows cursor → drop on canvas)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbPaletteDragStart(e, cfg) {
+  FB.ghostType = cfg.type;
+  // ghost
+  FB.ghostEl = document.createElement('div');
+  Object.assign(FB.ghostEl.style, {
+    position:'fixed', zIndex:'99999', pointerEvents:'none',
+    padding:'8px 14px', borderRadius:'10px', opacity:'.82',
+    background:cfg.bg, border:`2px solid ${cfg.col}`, color:cfg.col,
+    fontSize:'12px', fontWeight:'700', fontFamily:'var(--font)',
+    display:'flex', alignItems:'center', gap:'7px',
+    boxShadow:'0 8px 28px rgba(0,0,0,.45)',
+    transform:'translate(-50%,-50%)', whiteSpace:'nowrap',
+    transition:'none'
+  });
+  FB.ghostEl.innerHTML = `<span style="font-size:15px;">${cfg.icon}</span> ${cfg.label}`;
+  document.body.appendChild(FB.ghostEl);
+  fbMoveGhost(e);
+
+  const onMove = ev => {
+    fbMoveGhost(ev);
+    const wr = document.getElementById('fb-wrap').getBoundingClientRect();
+    const over = ev.clientX>=wr.left&&ev.clientX<=wr.right&&ev.clientY>=wr.top&&ev.clientY<=wr.bottom;
+    document.getElementById('fb-wrap').style.outline = over ? '2px dashed rgba(99,102,241,.6)' : 'none';
+  };
+  const onUp = ev => {
+    document.removeEventListener('mousemove', onMove);
+    document.removeEventListener('mouseup', onUp);
+    if (FB.ghostEl) { FB.ghostEl.remove(); FB.ghostEl = null; }
+    document.getElementById('fb-wrap').style.outline = 'none';
+    const wr = document.getElementById('fb-wrap').getBoundingClientRect();
+    if (ev.clientX>=wr.left&&ev.clientX<=wr.right&&ev.clientY>=wr.top&&ev.clientY<=wr.bottom) {
+      const x = (ev.clientX - wr.left - FB.panX) / FB.zoom;
+      const y = (ev.clientY - wr.top  - FB.panY) / FB.zoom;
+      fbAddNode(FB.ghostType, Math.max(10, x-104), Math.max(10, y-38));
+    }
+    FB.ghostType = null;
+  };
+  document.addEventListener('mousemove', onMove);
+  document.addEventListener('mouseup', onUp);
+}
+function fbMoveGhost(e) {
+  if (!FB.ghostEl) return;
+  FB.ghostEl.style.left = e.clientX + 'px';
+  FB.ghostEl.style.top  = e.clientY + 'px';
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   NODE OPERATIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbAddNode(type, x, y) {
+  fbSnapshot();
+  const cfg = nd(type);
+  const node = {
+    id: genId(), type, x, y,
+    data:{
+      message: cfg.defMsg,
+      buttons: type==='buttons'?['Option A','Option B']:[],
+      options: type==='condition'?['Yes','No']:[],
+      variable: type==='collect'?'user_input': type==='email'?'user_email': type==='phone'?'user_phone': type==='rating'?'user_rating':'',
+      placeholder: type==='email'?'Enter your email…': type==='phone'?'Enter your phone…':'Type your answer…',
+      url:'', delay_sec:2,
+      // New node defaults
+      prompt: type==='ai_response'?'Answer the user question based on context.':'',
+      use_rag: true,
+      query: type==='knowledge_base'?'{{last_user_message}}':'',
+      set_key: '', set_value: '',
+      target_node_id: '',
+      variants: type==='a_b_test'?['A','B']:[],
+      languages: type==='language'?['English','Tamil','Hindi']:[],
+      max_rating: 5,
+      cards: type==='carousel'?[{title:'Card 1',subtitle:'Description',image:'',button:'Learn More',url:''}]:[],
+      // Webhook
+      webhook_url:'', payload:{}, response_map:[],
+      // Send email
+      to:'{{user_email}}', subject:'Message from us', email_body:'',
+      // Trigger keywords for flow (flow-level setting)
+      ai_enrich: false,
+    }
+  };
+  FB.nodes.push(node);
+  fbRender();
+  fbSelectNode(node.id);
+  return node;
+}
+
+function fbDeleteSelectedNode() {
+  if (!FB.selected) return;
+  fbDeleteNode(FB.selected);
+}
+
+function fbDeleteNode(id) {
+  fbSnapshot();
+  FB.nodes  = FB.nodes.filter(n=>n.id!==id);
+  FB.edges  = FB.edges.filter(e=>e.source!==id && e.target!==id);
+  if (FB.selected===id) { FB.selected=null; fbRenderProps(null); }
+  fbRender();
+}
+
+function fbSelectNode(id) {
+  FB.selected = id;
+  document.querySelectorAll('.fb-node').forEach(el=>el.classList.toggle('fb-sel',el.dataset.id===id));
+  fbRenderProps(id ? FB.nodes.find(n=>n.id===id) : null);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   EDGE OPERATIONS
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbAddEdge(srcId, tgtId, label='') {
+  if (srcId===tgtId) return;
+  if (FB.edges.find(e=>e.source===srcId&&e.target===tgtId&&e.label===label)) return;
+  fbSnapshot();
+  FB.edges.push({ id:genEid(), source:srcId, target:tgtId, label });
+  fbRender();
+}
+
+function fbDeleteEdge(id) {
+  fbSnapshot();
+  FB.edges = FB.edges.filter(e=>e.id!==id);
+  fbRender();
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   UNDO / REDO
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbSnapshot() {
+  FB.undoStack.push(JSON.stringify({nodes:FB.nodes,edges:FB.edges}));
+  if (FB.undoStack.length>60) FB.undoStack.shift();
+  FB.redoStack = [];
+}
+window.fbUndo = function() {
+  if (!FB.undoStack.length) return;
+  FB.redoStack.push(JSON.stringify({nodes:FB.nodes,edges:FB.edges}));
+  const s = JSON.parse(FB.undoStack.pop());
+  FB.nodes = s.nodes; FB.edges = s.edges; FB.selected=null;
+  fbRender(); fbRenderProps(null);
+};
+window.fbRedo = function() {
+  if (!FB.redoStack.length) return;
+  FB.undoStack.push(JSON.stringify({nodes:FB.nodes,edges:FB.edges}));
+  const s = JSON.parse(FB.redoStack.pop());
+  FB.nodes = s.nodes; FB.edges = s.edges; FB.selected=null;
+  fbRender(); fbRenderProps(null);
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CANVAS RENDER
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbRender() {
+  fbRenderNodes();
+  fbDrawEdges();
+  fbMinimap();
+}
+
+function fbApplyTransform() {
+  const layer = document.getElementById('fb-nodes-layer');
+  if (layer) layer.style.transform = `translate(${FB.panX}px,${FB.panY}px) scale(${FB.zoom})`;
+  const pct = Math.round(FB.zoom*100)+'%';
+  const a = document.getElementById('fb-zlbl'), b = document.getElementById('fb-zoom-pill');
+  if (a) a.textContent = pct;
+  if (b) b.textContent = pct;
+}
+
+function fbRenderNodes() {
+  const layer = document.getElementById('fb-nodes-layer');
+  if (!layer) return;
+  layer.innerHTML = '';
+  layer.style.transformOrigin = '0 0';
+  layer.style.transform = `translate(${FB.panX}px,${FB.panY}px) scale(${FB.zoom})`;
+
+  FB.nodes.forEach(node => {
+    const cfg = nd(node.type);
+    const el = document.createElement('div');
+    el.className = 'fb-node' + (FB.selected===node.id?' fb-sel':'');
+    el.dataset.id = node.id;
+    el.style.left = node.x + 'px';
+    el.style.top  = node.y + 'px';
+
+    const preview = (node.data.message||'').slice(0,68)+((node.data.message||'').length>68?'…':'');
+
+    let foot = '';
+    if (node.type==='buttons' && node.data.buttons?.length)
+      foot = node.data.buttons.slice(0,3).map(b=>`<span class="fb-chip">${esc(b)}</span>`).join('')+(node.data.buttons.length>3?`<span class="fb-chip">+${node.data.buttons.length-3}</span>`:'');
+    if (node.type==='condition' && node.data.options?.length)
+      foot = node.data.options.map(o=>`<span class="fb-chip">${esc(o)}</span>`).join('');
+    if (['collect','email','phone','rating'].includes(node.type) && node.data.variable)
+      foot = `<span class="fb-chip">→ {{${esc(node.data.variable)}}}</span>`;
+    if (node.type==='delay')
+      foot = `<span class="fb-chip">⏱ ${node.data.delay_sec||2}s</span>`;
+    if (node.type==='url' && node.data.url)
+      foot = `<span class="fb-chip" style="max-width:160px;overflow:hidden;text-overflow:ellipsis;">${esc((node.data.url||'').slice(0,32))}…</span>`;
+    if (node.type==='carousel' && node.data.cards?.length)
+      foot = `<span class="fb-chip">🎠 ${node.data.cards.length} cards</span>`;
+    if (node.type==='language' && node.data.languages?.length)
+      foot = node.data.languages.slice(0,3).map(l=>`<span class="fb-chip">${esc(l)}</span>`).join('');
+    if (node.type==='a_b_test' && node.data.variants?.length)
+      foot = node.data.variants.map(v=>`<span class="fb-chip">Variant ${esc(v)}</span>`).join('');
+    if (node.type==='set_variable' && node.data.set_key)
+      foot = `<span class="fb-chip">{{${esc(node.data.set_key)}}} = ${esc((node.data.set_value||'').slice(0,16))}</span>`;
+    if (node.type==='jump' && node.data.target_node_id)
+      foot = `<span class="fb-chip">↩ ${esc(node.data.target_node_id.slice(0,12))}</span>`;
+    if (node.type==='webhook' && node.data.webhook_url)
+      foot = `<span class="fb-chip">🔌 POST</span>`;
+    if (node.type==='send_email_node')
+      foot = `<span class="fb-chip">📧 ${esc((node.data.to||'').slice(0,24))}</span>`;
+    if (node.type==='ai_response')
+      foot = `<span class="fb-chip" style="color:#8b5cf6;">🤖 AI${node.data.use_rag!==false?' + RAG':''}</span>`;
+    if (node.type==='knowledge_base')
+      foot = `<span class="fb-chip" style="color:#7c3aed;">📚 RAG Search</span>`;
+    if (node.data.ai_enrich && !['ai_response','knowledge_base'].includes(node.type))
+      foot += `<span class="fb-chip" style="color:#8b5cf6;border-color:rgba(139,92,246,.3);">✦ AI</span>`;
+
+    let outPorts = '';
+    const TERMINAL = ['end','handoff','appointment'];
+    if (node.type==='buttons' && node.data.buttons?.length) {
+      node.data.buttons.forEach((b,i) => {
+        const top=(i+1)/(node.data.buttons.length+1)*100;
+        outPorts += `<div class="fb-port fb-port-out" style="top:${top}%;transform:translateY(-50%);" data-nid="${node.id}" data-lbl="${esc(b)}" title="${esc(b)}"></div>`;
+      });
+    } else if (node.type==='condition' && node.data.options?.length) {
+      node.data.options.forEach((o,i) => {
+        const top=(i+1)/(node.data.options.length+1)*100;
+        outPorts += `<div class="fb-port fb-port-out" style="top:${top}%;transform:translateY(-50%);" data-nid="${node.id}" data-lbl="${esc(o)}" title="If: ${esc(o)}"></div>`;
+      });
+      outPorts += `<div class="fb-port fb-port-out" style="bottom:10%;transform:translateY(50%);" data-nid="${node.id}" data-lbl="default" title="Default path"></div>`;
+    } else if (node.type==='a_b_test' && node.data.variants?.length) {
+      node.data.variants.forEach((v,i) => {
+        const top=(i+1)/(node.data.variants.length+1)*100;
+        outPorts += `<div class="fb-port fb-port-out" style="top:${top}%;transform:translateY(-50%);" data-nid="${node.id}" data-lbl="${esc(v)}" title="Variant ${esc(v)}"></div>`;
+      });
+    } else if (!TERMINAL.includes(node.type)) {
+      outPorts = `<div class="fb-port fb-port-out" style="top:50%;transform:translateY(-50%);" data-nid="${node.id}" data-lbl="" title="Drag to connect"></div>`;
+    }
+
+    el.innerHTML = `
+      <button class="fb-del-btn" data-del="${node.id}" title="Delete node">✕</button>
+      ${node.type!=='start'?`<div class="fb-port fb-port-in" data-nid="${node.id}" title="Input port"></div>`:''}
+      <div class="fb-node-hdr" style="background:${cfg.bg};color:${cfg.col};">
+        <span style="font-size:14px;">${cfg.icon}</span>
+        <span style="flex:1;">${cfg.label}</span>
+        ${FB.flowActive&&node.type==='start'?'<span style="background:#10b981;color:white;font-size:9px;padding:1px 7px;border-radius:99px;letter-spacing:.04em;">LIVE</span>':''}
+      </div>
+      ${preview?`<div class="fb-node-msg">${esc(preview)}</div>`:''}
+      ${foot?`<div class="fb-node-foot">${foot}</div>`:''}
+      ${outPorts}
+    `;
+
+    // NODE drag (move)
+    el.addEventListener('mousedown', e => {
+      if (e.target.classList.contains('fb-port') || e.target.classList.contains('fb-del-btn')) return;
+      e.stopPropagation();
+      fbSelectNode(node.id);
+      const wr = document.getElementById('fb-wrap').getBoundingClientRect();
+      FB.draggingNode = {
+        id: node.id,
+        offX: (e.clientX - wr.left - FB.panX) / FB.zoom - node.x,
+        offY: (e.clientY - wr.top  - FB.panY) / FB.zoom - node.y,
+      };
+    });
+
+    // Delete button
+    el.querySelectorAll('.fb-del-btn').forEach(btn => {
+      btn.addEventListener('mousedown', e => { e.stopPropagation(); });
+      btn.addEventListener('click', e => { e.stopPropagation(); fbDeleteNode(btn.dataset.del); });
+    });
+
+    // OUTPUT PORT drag (connect)
+    el.querySelectorAll('.fb-port-out').forEach(port => {
+      port.addEventListener('mousedown', e => {
+        e.stopPropagation();
+        const wr  = document.getElementById('fb-wrap').getBoundingClientRect();
+        const prc = port.getBoundingClientRect();
+        const sx  = (prc.left + prc.width/2  - wr.left - FB.panX) / FB.zoom;
+        const sy  = (prc.top  + prc.height/2 - wr.top  - FB.panY) / FB.zoom;
+        FB.connecting = { nodeId:node.id, label:port.dataset.lbl||'', sx, sy };
+      });
+    });
+
+    layer.appendChild(el);
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   EDGE DRAWING (canvas 2D)
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbResizeCanvas() {
+  const wr = document.getElementById('fb-wrap');
+  if (!wr) return;
+  const cv = document.getElementById('fb-canvas');
+  cv.width  = wr.clientWidth;
+  cv.height = wr.clientHeight;
+  fbDrawEdges();
+}
+
+function fbNodePortPos(node, isOut, label) {
+  const cfg = nd(node.type);
+  const NW = 208, NH = 90; // approx
+  const x = node.x * FB.zoom + FB.panX;
+  const y = node.y * FB.zoom + FB.panY;
+  const nw = NW * FB.zoom;
+
+  if (!isOut) return { x: x, y: y + (NH/2)*FB.zoom };
+
+  // Multi-port nodes
+  if (node.type==='buttons' && node.data.buttons?.length) {
+    const idx = node.data.buttons.indexOf(label);
+    if (idx>=0) return { x: x+nw, y: y + ((idx+1)/(node.data.buttons.length+1)) * NH * FB.zoom };
+  }
+  if (node.type==='condition' && node.data.options?.length) {
+    const idx = node.data.options.indexOf(label);
+    if (idx>=0) return { x: x+nw, y: y + ((idx+1)/(node.data.options.length+1)) * NH * FB.zoom };
+    // default
+    return { x: x+nw, y: y + NH*FB.zoom*0.9 };
+  }
+  return { x: x+nw, y: y + (NH/2)*FB.zoom };
+}
+
+function fbDrawEdges() {
+  const cv  = document.getElementById('fb-canvas');
+  const ctx = cv.getContext('2d');
+  const isDark = !document.documentElement.classList.contains('light');
+  ctx.clearRect(0,0,cv.width,cv.height);
+
+  // Draw temp connecting line
+  if (FB.connecting && FB.tempEdge) {
+    const sx = FB.connecting.sx * FB.zoom + FB.panX;
+    const sy = FB.connecting.sy * FB.zoom + FB.panY;
+    const tx = FB.tempEdge.x, ty = FB.tempEdge.y;
+    ctx.save();
+    ctx.setLineDash([7,4]);
+    ctx.strokeStyle = 'rgba(99,102,241,.7)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    const cp1x = sx + (tx-sx)*0.5, cp2x = tx - (tx-sx)*0.5;
+    ctx.moveTo(sx,sy);
+    ctx.bezierCurveTo(cp1x,sy,cp2x,ty,tx,ty);
+    ctx.stroke();
+    // arrowhead
+    fbDrawArrow(ctx, tx, ty, tx - (tx-sx)*0.01, ty - (ty-sy)*0.01);
+    ctx.restore();
+  }
+
+  // Draw all edges
+  FB.edges.forEach(edge => {
+    const src = FB.nodes.find(n=>n.id===edge.source);
+    const tgt = FB.nodes.find(n=>n.id===edge.target);
+    if (!src||!tgt) return;
+
+    const sp = fbNodePortPos(src, true, edge.label);
+    const tp = fbNodePortPos(tgt, false, '');
+
+    const dx = Math.abs(tp.x - sp.x);
+    const cpX1 = sp.x + Math.max(60, dx*0.5);
+    const cpX2 = tp.x - Math.max(60, dx*0.5);
+
+    // Shadow
+    ctx.save();
+    ctx.shadowColor='rgba(99,102,241,.15)';
+    ctx.shadowBlur=6;
+    ctx.strokeStyle = isDark ? 'rgba(129,140,248,.75)' : 'rgba(99,102,241,.65)';
+    ctx.lineWidth   = 2;
+    ctx.setLineDash([]);
+    ctx.beginPath();
+    ctx.moveTo(sp.x, sp.y);
+    ctx.bezierCurveTo(cpX1, sp.y, cpX2, tp.y, tp.x, tp.y);
+    ctx.stroke();
+    ctx.restore();
+
+    // Arrowhead
+    fbDrawArrow(ctx, tp.x, tp.y, cpX2, tp.y);
+
+    // Edge label
+    if (edge.label) {
+      const mx = (sp.x+tp.x)/2, my = (sp.y+tp.y)/2 - 8;
+      ctx.save();
+      ctx.font = `600 10px ${getComputedStyle(document.body).fontFamily}`;
+      const tw = ctx.measureText(edge.label).width;
+      ctx.fillStyle = isDark ? 'rgba(30,30,44,.9)' : 'rgba(255,255,255,.95)';
+      fbRoundRect(ctx, mx-tw/2-6, my-9, tw+12, 16, 4);
+      ctx.fill();
+      ctx.strokeStyle = isDark ? 'rgba(60,60,80,.8)' : 'rgba(200,200,220,.8)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.fillStyle = isDark ? '#9090b0' : '#606080';
+      ctx.textAlign  = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(edge.label.length>14?edge.label.slice(0,14)+'…':edge.label, mx, my);
+      ctx.restore();
+    }
+
+    // Invisible hit area for click-to-delete
+    // (handled via distance check on canvas click)
+    edge._path = { sx:sp.x, sy:sp.y, cpX1, cpX2, tx:tp.x, ty:tp.y };
+  });
+
+  // Port dots over edges
+  FB.nodes.forEach(node => {
+    const sp = fbNodePortPos(node, false, '');
+    ctx.beginPath();
+    ctx.arc(sp.x, sp.y, 5, 0, Math.PI*2);
+    ctx.fillStyle = 'var(--accent,#6366f1)';
+    ctx.fill();
+  });
+}
+
+function fbDrawArrow(ctx, tx, ty, fromX, fromY) {
+  const angle = Math.atan2(ty-fromY, tx-fromX);
+  const len   = 9;
+  ctx.save();
+  ctx.fillStyle = 'rgba(129,140,248,.85)';
+  ctx.beginPath();
+  ctx.moveTo(tx, ty);
+  ctx.lineTo(tx - len*Math.cos(angle-0.4), ty - len*Math.sin(angle-0.4));
+  ctx.lineTo(tx - len*Math.cos(angle+0.4), ty - len*Math.sin(angle+0.4));
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function fbRoundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x+r, y);
+  ctx.lineTo(x+w-r, y);
+  ctx.quadraticCurveTo(x+w, y, x+w, y+r);
+  ctx.lineTo(x+w, y+h-r);
+  ctx.quadraticCurveTo(x+w, y+h, x+w-r, y+h);
+  ctx.lineTo(x+r, y+h);
+  ctx.quadraticCurveTo(x, y+h, x, y+h-r);
+  ctx.lineTo(x, y+r);
+  ctx.quadraticCurveTo(x, y, x+r, y);
+  ctx.closePath();
+}
+
+function esc(s){ return s==null?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MINIMAP
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbMinimap() {
+  const cv  = document.getElementById('fb-mm-canvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  if (!FB.nodes.length) return;
+  const xs=FB.nodes.map(n=>n.x), ys=FB.nodes.map(n=>n.y);
+  const minX=Math.min(...xs)-20, maxX=Math.max(...xs)+240;
+  const minY=Math.min(...ys)-20, maxY=Math.max(...ys)+120;
+  const scale=Math.min(cv.width/(maxX-minX), cv.height/(maxY-minY));
+  const isDark = !document.documentElement.classList.contains('light');
+
+  FB.edges.forEach(e => {
+    const s=FB.nodes.find(n=>n.id===e.source), t=FB.nodes.find(n=>n.id===e.target);
+    if(!s||!t) return;
+    ctx.beginPath();
+    ctx.strokeStyle='rgba(99,102,241,.5)';
+    ctx.lineWidth=1;
+    ctx.moveTo((s.x-minX+208)*scale,(s.y-minY+45)*scale);
+    ctx.lineTo((t.x-minX)*scale,(t.y-minY+45)*scale);
+    ctx.stroke();
+  });
+
+  FB.nodes.forEach(node => {
+    const cfg=nd(node.type);
+    ctx.fillStyle = isDark?'#1e1e2c':'#f0f0f8';
+    const colMap={'#10b981':'#10b981','#6366f1':'#6366f1','#3b82f6':'#3b82f6','#a855f7':'#a855f7','#f59e0b':'#f59e0b','#64748b':'#64748b','#ef4444':'#ef4444','#06b6d4':'#06b6d4','#ec4899':'#ec4899','#84cc16':'#84cc16','#94a3b8':'#94a3b8'};
+    ctx.strokeStyle = colMap[cfg.col]||'#6366f1';
+    ctx.lineWidth=1.5;
+    const rx=(node.x-minX)*scale, ry=(node.y-minY)*scale, rw=208*scale, rh=80*scale;
+    ctx.beginPath(); ctx.roundRect(rx,ry,rw,rh,3); ctx.fill(); ctx.stroke();
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   CANVAS MOUSE EVENTS
+   ═══════════════════════════════════════════════════════════════════════════ */
+(function() {
+  const wr = document.getElementById('fb-wrap');
+  if (!wr) return;
+
+  wr.addEventListener('mousedown', e => {
+    // Only pan on direct canvas/wrap click
+    const cl = e.target.classList;
+    if (!cl.contains('fb-port') && !cl.contains('fb-node') && !cl.contains('fb-node-hdr') &&
+        !cl.contains('fb-node-msg') && !cl.contains('fb-node-foot') && !cl.contains('fb-chip') &&
+        !cl.contains('fb-del-btn') && !e.target.closest('.fb-node')) {
+      FB.panning = true;
+      FB.panSX = e.clientX - FB.panX;
+      FB.panSY = e.clientY - FB.panY;
+      FB.selected = null;
+      fbRenderProps(null);
+      document.querySelectorAll('.fb-node').forEach(el=>el.classList.remove('fb-sel'));
+    }
+  });
+
+  wr.addEventListener('mousemove', e => {
+    const rect = wr.getBoundingClientRect();
+
+    if (FB.panning) {
+      FB.panX = e.clientX - FB.panSX;
+      FB.panY = e.clientY - FB.panSY;
+      fbApplyTransform();
+      fbDrawEdges();
+      return;
+    }
+
+    if (FB.draggingNode) {
+      const node = FB.nodes.find(n=>n.id===FB.draggingNode.id);
+      if (node) {
+        node.x = Math.max(0, (e.clientX - rect.left - FB.panX)/FB.zoom - FB.draggingNode.offX);
+        node.y = Math.max(0, (e.clientY - rect.top  - FB.panY)/FB.zoom - FB.draggingNode.offY);
+        fbRenderNodes();
+        fbDrawEdges();
+        fbMinimap();
+      }
+      return;
+    }
+
+    if (FB.connecting) {
+      FB.tempEdge = { x: e.clientX - rect.left, y: e.clientY - rect.top };
+      fbDrawEdges();
+      // Highlight target ports
+      document.querySelectorAll('.fb-port-in').forEach(p => {
+        const pr = p.getBoundingClientRect();
+        const cx = pr.left+pr.width/2, cy = pr.top+pr.height/2;
+        const dist = Math.hypot(cx-e.clientX, cy-e.clientY);
+        p.classList.toggle('fb-port-hover', dist<18);
+      });
+    }
+  });
+
+  wr.addEventListener('mouseup', e => {
+    FB.panning      = false;
+    FB.draggingNode = null;
+
+    if (FB.connecting) {
+      // Check if mouse is over an input port
+      const target = document.elementFromPoint(e.clientX, e.clientY);
+      if (target?.classList.contains('fb-port-in')) {
+        const tgtId = target.dataset.nid;
+        if (tgtId && tgtId !== FB.connecting.nodeId) {
+          fbAddEdge(FB.connecting.nodeId, tgtId, FB.connecting.label);
+        }
+      }
+      // Check proximity to any port-in (fallback for small targets)
+      else {
+        let closest = null, closestDist = 24;
+        document.querySelectorAll('.fb-port-in').forEach(p => {
+          const pr = p.getBoundingClientRect();
+          const dist = Math.hypot((pr.left+pr.width/2)-e.clientX, (pr.top+pr.height/2)-e.clientY);
+          if (dist < closestDist) { closestDist=dist; closest=p; }
+        });
+        if (closest) {
+          const tgtId = closest.dataset.nid;
+          if (tgtId && tgtId !== FB.connecting.nodeId) {
+            fbAddEdge(FB.connecting.nodeId, tgtId, FB.connecting.label);
+          }
+        }
+      }
+      FB.connecting = null;
+      FB.tempEdge   = null;
+      document.querySelectorAll('.fb-port-in').forEach(p=>p.classList.remove('fb-port-hover'));
+      fbDrawEdges();
+    }
+  });
+
+  // Click on canvas to delete edge
+  wr.addEventListener('click', e => {
+    if (FB.nodes.length===0 || e.target !== wr) return;
+    const rect = wr.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    // Check each edge path
+    for (const edge of FB.edges) {
+      if (!edge._path) continue;
+      const {sx,sy,cpX1,cpX2,tx,ty} = edge._path;
+      // Sample bezier for proximity
+      for (let t=0;t<=1;t+=0.05) {
+        const bx = fbBez(sx,cpX1,cpX2,tx,t);
+        const by = fbBez(sy,sy,ty,ty,t);
+        if (Math.hypot(bx-mx,by-my)<8) {
+          if (confirm(`Delete connection${edge.label?' "'+edge.label+'"':''}?`)) fbDeleteEdge(edge.id);
+          return;
+        }
+      }
+    }
+  });
+
+  wr.addEventListener('wheel', e => {
+    e.preventDefault();
+    const delta = e.deltaY > 0 ? -0.08 : 0.08;
+    fbZoomSet(FB.zoom + delta, e.clientX, e.clientY);
+  }, {passive:false});
+})();
+
+function fbBez(a,b,c,d,t) {
+  return (1-t)**3*a + 3*(1-t)**2*t*b + 3*(1-t)*t**2*c + t**3*d;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   ZOOM & PAN
+   ═══════════════════════════════════════════════════════════════════════════ */
+window.fbZoomSet = function(z, cx, cy) {
+  const wrap = document.getElementById('fb-wrap');
+  if (!wrap) return;
+  const rect = wrap.getBoundingClientRect();
+  const px = cx !== undefined ? cx - rect.left : rect.width/2;
+  const py = cy !== undefined ? cy - rect.top  : rect.height/2;
+  const oldZ = FB.zoom;
+  FB.zoom = Math.max(0.15, Math.min(3.5, z));
+  FB.panX = px - (px - FB.panX) * (FB.zoom/oldZ);
+  FB.panY = py - (py - FB.panY) * (FB.zoom/oldZ);
+  fbApplyTransform();
+  fbDrawEdges();
+};
+
+window.fbFitScreen = function() {
+  if (!FB.nodes.length) return;
+  const wrap = document.getElementById('fb-wrap');
+  if (!wrap) return;
+  const xs=FB.nodes.map(n=>n.x), ys=FB.nodes.map(n=>n.y);
+  const minX=Math.min(...xs)-40, maxX=Math.max(...xs)+260;
+  const minY=Math.min(...ys)-40, maxY=Math.max(...ys)+140;
+  const scX = wrap.clientWidth  / (maxX-minX);
+  const scY = wrap.clientHeight / (maxY-minY);
+  FB.zoom = Math.min(scX, scY, 1.4);
+  FB.panX = -minX*FB.zoom + 40;
+  FB.panY = -minY*FB.zoom + 40;
+  fbApplyTransform();
+  fbDrawEdges();
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   KEYBOARD
+   ═══════════════════════════════════════════════════════════════════════════ */
+document.addEventListener('keydown', e => {
+  const panel = document.getElementById('flow-builder-panel');
+  if (!panel || panel.style.display==='none') return;
+  const tag = document.activeElement.tagName;
+  if (tag==='INPUT'||tag==='TEXTAREA') return;
+
+  if (e.key==='Delete'||e.key==='Backspace') { e.preventDefault(); fbDeleteSelectedNode(); }
+  if ((e.ctrlKey||e.metaKey)&&e.key==='z')   { e.preventDefault(); fbUndo(); }
+  if ((e.ctrlKey||e.metaKey)&&e.key==='y')   { e.preventDefault(); fbRedo(); }
+  if ((e.ctrlKey||e.metaKey)&&e.key==='s')   { e.preventDefault(); fbSaveFlow(); }
+  if (e.key==='Escape')                        { fbSelectNode(null); }
+});
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   PROPERTIES PANEL — full support for all 23 node types
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbRenderProps(node) {
+  const body = document.getElementById('fb-props-body');
+  if (!body) return;
+  if (!node) {
+    body.innerHTML = `
+      <div style="padding:20px 0;text-align:center;">
+        <div style="font-size:28px;margin-bottom:8px;">🎯</div>
+        <div style="color:var(--muted);font-size:12px;line-height:1.7;">Click any node to edit<br>its properties here.</div>
+      </div>`;
+    return;
+  }
+  const cfg = nd(node.type);
+  const nid = node.id;
+
+  // ── Header ───────────────────────────────────────────────────────────────
+  let html = `
+    <div style="display:flex;align-items:center;gap:8px;padding-bottom:12px;margin-bottom:4px;border-bottom:1px solid var(--border);">
+      <span style="width:30px;height:30px;border-radius:9px;background:${cfg.bg};border:1.5px solid ${cfg.col}40;display:flex;align-items:center;justify-content:center;font-size:15px;flex-shrink:0;">${cfg.icon}</span>
+      <div style="min-width:0;">
+        <div style="font-weight:800;font-size:12px;color:${cfg.col};">${cfg.label}</div>
+        <div style="font-size:9px;color:var(--muted);font-family:monospace;">${nid}</div>
+      </div>
+    </div>`;
+
+  // ── AI Enrich toggle (available on message/start/buttons/knowledge_base) ─
+  const aiEnrichNodes = ['start','message','buttons','condition','end'];
+  if (aiEnrichNodes.includes(node.type)) {
+    html += `
+      <div class="fb-pp-sec" style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;">
+        <div>
+          <div class="fb-pp-lbl" style="margin-bottom:0;">✦ AI Enrich</div>
+          <div style="font-size:10px;color:var(--muted);">AI rewrites this node's message using context</div>
+        </div>
+        <label style="position:relative;width:34px;height:18px;flex-shrink:0;">
+          <input type="checkbox" id="pp-ai-enrich" ${node.data.ai_enrich?'checked':''} style="opacity:0;width:0;height:0;">
+          <span id="pp-ai-enrich-track" style="position:absolute;cursor:pointer;inset:0;border-radius:99px;background:${node.data.ai_enrich?'var(--accent)':'var(--surface3)'};transition:.2s;">
+            <span style="position:absolute;left:${node.data.ai_enrich?'18':'2'}px;top:2px;width:14px;height:14px;border-radius:50%;background:white;transition:.2s;"></span>
+          </span>
+        </label>
+      </div>`;
+  }
+
+  // ── MESSAGE / TEXT field (most nodes) ────────────────────────────────────
+  const noMsgNodes = ['delay','set_variable','jump','a_b_test','webhook','send_email_node'];
+  if (!noMsgNodes.includes(node.type)) {
+    const msgLabel = node.type==='ai_response' ? 'Fallback Message (if AI fails)' :
+                     node.type==='knowledge_base' ? 'Message if no result found' :
+                     node.type==='url' ? 'Message before opening URL' :
+                     node.type==='carousel' ? 'Intro Message' : 'Message / Text';
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">${msgLabel}</div>
+        <textarea class="fb-pp-inp fb-pp-ta" data-nid="${nid}" data-key="message">${esc(node.data.message||'')}</textarea>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Use <code style="background:var(--surface3);padding:1px 4px;border-radius:3px;">{{variable}}</code> to insert collected values</div>
+      </div>`;
+  }
+
+  // ── DELAY ─────────────────────────────────────────────────────────────────
+  if (node.type==='delay') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">⏱ Pause Duration (seconds)</div>
+        <input class="fb-pp-inp" type="number" min="1" max="30" data-nid="${nid}" data-key="delay_sec" value="${node.data.delay_sec||2}">
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Typing indicator shown during pause</div>
+      </div>`;
+  }
+
+  // ── URL ───────────────────────────────────────────────────────────────────
+  if (node.type==='url') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">URL to Open</div>
+        <input class="fb-pp-inp" placeholder="https://…" data-nid="${nid}" data-key="url" value="${esc(node.data.url||'')}">
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Opens in a new tab automatically</div>
+      </div>`;
+  }
+
+  // ── BUTTONS ───────────────────────────────────────────────────────────────
+  if (node.type==='buttons') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Quick Reply Buttons <span style="color:var(--muted);font-weight:400;text-transform:none;font-size:9px;">(each becomes 1 output port)</span></div>
+        <div id="fb-pp-btns"></div>
+        <button onclick="fbPPAddBtn('${nid}')" style="margin-top:6px;width:100%;padding:6px;background:var(--surface2);border:1px dashed var(--border2);border-radius:7px;font-size:11px;color:var(--text2);cursor:pointer;transition:.12s;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border2)'">＋ Add Button</button>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">💡 If user types something not on a button, AI will answer and re-anchor here</div>
+      </div>`;
+  }
+
+  // ── CONDITION ─────────────────────────────────────────────────────────────
+  if (node.type==='condition') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Branch Conditions</div>
+        <div id="fb-pp-opts"></div>
+        <button onclick="fbPPAddOpt('${nid}')" style="margin-top:6px;width:100%;padding:6px;background:var(--surface2);border:1px dashed var(--border2);border-radius:7px;font-size:11px;color:var(--text2);cursor:pointer;">＋ Add Condition</button>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">A <b>"default"</b> port catches anything unmatched</div>
+      </div>`;
+  }
+
+  // ── COLLECT / EMAIL / PHONE ───────────────────────────────────────────────
+  if (['collect','email','phone'].includes(node.type)) {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Save Answer to Variable</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="variable" value="${esc(node.data.variable||'')}" placeholder="variable_name">
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Use later as <code style="background:var(--surface3);padding:1px 4px;border-radius:3px;">{{${node.data.variable||'variable'}}}</code></div>
+      </div>
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Input Placeholder Text</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="placeholder" value="${esc(node.data.placeholder||'Type your answer…')}">
+      </div>`;
+    if (node.type==='email') {
+      html += `<div style="margin-top:-4px;padding:5px 10px;background:rgba(236,72,153,.08);border-radius:6px;font-size:10px;color:#ec4899;margin-bottom:8px;">✉ Email format validated automatically</div>`;
+    }
+    if (node.type==='phone') {
+      html += `<div style="margin-top:-4px;padding:5px 10px;background:rgba(249,115,22,.08);border-radius:6px;font-size:10px;color:#f97316;margin-bottom:8px;">📱 Phone number input type</div>`;
+    }
+  }
+
+  // ── AI RESPONSE ───────────────────────────────────────────────────────────
+  if (node.type==='ai_response') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">🤖 AI Prompt Override</div>
+        <textarea class="fb-pp-inp fb-pp-ta" data-nid="${nid}" data-key="prompt" placeholder="e.g. Summarize our return policy for the user">${esc(node.data.prompt||'')}</textarea>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Leave empty to answer the user's last message. Use {{variable}} for context.</div>
+      </div>
+      <div class="fb-pp-sec" style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;">
+        <div>
+          <div class="fb-pp-lbl" style="margin-bottom:0;">📚 Use Knowledge Base (RAG)</div>
+          <div style="font-size:10px;color:var(--muted);">Search uploaded docs to ground the AI answer</div>
+        </div>
+        <label style="position:relative;width:34px;height:18px;flex-shrink:0;cursor:pointer;">
+          <input type="checkbox" id="pp-use-rag" ${node.data.use_rag!==false?'checked':''} style="opacity:0;width:0;height:0;">
+          <span id="pp-rag-track" style="position:absolute;inset:0;border-radius:99px;background:${node.data.use_rag!==false?'var(--accent)':'var(--surface3)'};transition:.2s;">
+            <span style="position:absolute;left:${node.data.use_rag!==false?'18':'2'}px;top:2px;width:14px;height:14px;border-radius:50%;background:white;transition:.2s;"></span>
+          </span>
+        </label>
+      </div>`;
+  }
+
+  // ── KNOWLEDGE BASE ────────────────────────────────────────────────────────
+  if (node.type==='knowledge_base') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">📚 Search Query</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="query" value="${esc(node.data.query||'{{last_user_message}}')}" placeholder="{{last_user_message}}">
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">What to search the knowledge base for. Use variables for dynamic queries.</div>
+      </div>`;
+  }
+
+  // ── SET VARIABLE ──────────────────────────────────────────────────────────
+  if (node.type==='set_variable') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">📦 Variable Name</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="set_key" value="${esc(node.data.set_key||'')}" placeholder="e.g. user_tier">
+      </div>
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Value to Set</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="set_value" value="${esc(node.data.set_value||'')}" placeholder="e.g. premium or {{user_input}}">
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Use {{variable}} to copy from another variable. This node is silent (no message shown).</div>
+      </div>`;
+  }
+
+  // ── JUMP ──────────────────────────────────────────────────────────────────
+  if (node.type==='jump') {
+    const nodeOptions = FB.nodes.filter(n=>n.id!==nid).map(n=>`<option value="${n.id}" ${node.data.target_node_id===n.id?'selected':''}>${esc(nd(n.type).icon)} ${esc(n.data.message||nd(n.type).label)} (${n.type})</option>`).join('');
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">↩ Jump to Node</div>
+        <select class="fb-pp-inp" id="pp-jump-target">
+          <option value="">— Select target node —</option>
+          ${nodeOptions}
+        </select>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Teleport the conversation to any node in this flow. Useful for loops and re-anchoring.</div>
+      </div>`;
+  }
+
+  // ── A/B TEST ──────────────────────────────────────────────────────────────
+  if (node.type==='a_b_test') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">🔀 Variant Names</div>
+        <div id="fb-pp-variants"></div>
+        <button onclick="fbPPAddVariant('${nid}')" style="margin-top:6px;width:100%;padding:5px;background:var(--surface2);border:1px dashed var(--border2);border-radius:7px;font-size:11px;color:var(--text2);cursor:pointer;">＋ Add Variant</button>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">Each variant gets its own output port. Split is random 50/50.</div>
+      </div>`;
+  }
+
+  // ── WEBHOOK ───────────────────────────────────────────────────────────────
+  if (node.type==='webhook') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">🔌 Webhook URL</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="webhook_url" value="${esc(node.data.webhook_url||'')}" placeholder="https://your-api.com/endpoint">
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">POST request. Always includes session_id and bot_id.</div>
+      </div>
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Response Variable Mappings</div>
+        <div id="fb-pp-resp-map"></div>
+        <button onclick="fbPPAddRespMap('${nid}')" style="margin-top:6px;width:100%;padding:5px;background:var(--surface2);border:1px dashed var(--border2);border-radius:7px;font-size:11px;color:var(--text2);cursor:pointer;">＋ Map Response Field → Variable</button>
+        <div style="font-size:10px;color:var(--muted);margin-top:4px;">e.g. response.status → {{order_status}}</div>
+      </div>`;
+  }
+
+  // ── SEND EMAIL NODE ───────────────────────────────────────────────────────
+  if (node.type==='send_email_node') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">📧 To Address</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="to" value="${esc(node.data.to||'{{user_email}}')}" placeholder="{{user_email}}">
+      </div>
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Subject</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="subject" value="${esc(node.data.subject||'')}" placeholder="Thanks for reaching out!">
+      </div>
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Email Body (HTML supported)</div>
+        <textarea class="fb-pp-inp fb-pp-ta" style="min-height:80px;" data-nid="${nid}" data-key="email_body">${esc(node.data.email_body||'')}</textarea>
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Use {{variable}} for personalisation. Email sent silently, no message shown unless you add one above.</div>
+      </div>`;
+  }
+
+  // ── CAROUSEL ─────────────────────────────────────────────────────────────
+  if (node.type==='carousel') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">🎠 Cards</div>
+        <div id="fb-pp-cards"></div>
+        <button onclick="fbPPAddCard('${nid}')" style="margin-top:6px;width:100%;padding:5px;background:var(--surface2);border:1px dashed var(--border2);border-radius:7px;font-size:11px;color:var(--text2);cursor:pointer;">＋ Add Card</button>
+      </div>`;
+  }
+
+  // ── RATING ────────────────────────────────────────────────────────────────
+  if (node.type==='rating') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Max Rating</div>
+        <select class="fb-pp-inp" data-nid="${nid}" data-key="max_rating">
+          <option value="5" ${(node.data.max_rating||5)==5?'selected':''}>⭐ 5 Stars</option>
+          <option value="10" ${node.data.max_rating==10?'selected':''}>🔢 NPS 0–10</option>
+        </select>
+      </div>
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Save Rating to Variable</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="variable" value="${esc(node.data.variable||'user_rating')}" placeholder="user_rating">
+      </div>`;
+  }
+
+  // ── LANGUAGE ─────────────────────────────────────────────────────────────
+  if (node.type==='language') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">🌐 Language Options</div>
+        <div id="fb-pp-langs"></div>
+        <button onclick="fbPPAddLang('${nid}')" style="margin-top:6px;width:100%;padding:5px;background:var(--surface2);border:1px dashed var(--border2);border-radius:7px;font-size:11px;color:var(--text2);cursor:pointer;">＋ Add Language</button>
+      </div>`;
+  }
+
+  // ── FLOW TRIGGER KEYWORDS (shown on Start node) ───────────────────────────
+  if (node.type==='start') {
+    html += `
+      <div class="fb-pp-sec" style="border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:10px;background:rgba(16,185,129,.04);">
+        <div class="fb-pp-lbl" style="color:#10b981;">🔑 Trigger Keywords (multi-flow)</div>
+        <div style="font-size:10px;color:var(--muted);margin-bottom:6px;">When user types any of these words, this flow auto-activates (even without publishing as default)</div>
+        <input class="fb-pp-inp" id="pp-trigger-kw" value="${esc((FB._flowTriggerKW||[]).join(', '))}" placeholder="e.g. order, track, delivery, refund">
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Comma-separated keywords. Save flow to persist.</div>
+      </div>`;
+  }
+
+  // ── HANDOFF extra options ─────────────────────────────────────────────────
+  if (node.type==='handoff') {
+    html += `
+      <div class="fb-pp-sec">
+        <div class="fb-pp-lbl">Department / Team Tag</div>
+        <input class="fb-pp-inp" data-nid="${nid}" data-key="team_tag" value="${esc(node.data.team_tag||'')}" placeholder="e.g. sales, support, billing">
+        <div style="font-size:10px;color:var(--muted);margin-top:3px;">Used to route to specific agent team</div>
+      </div>`;
+  }
+
+  // ── DELETE BUTTON ─────────────────────────────────────────────────────────
+  html += `
+    <button onclick="fbDeleteNode('${nid}')" style="width:100%;margin-top:16px;padding:9px;background:rgba(239,68,68,.07);border:1px solid rgba(239,68,68,.2);border-radius:8px;font-size:11px;font-weight:700;color:#ef4444;cursor:pointer;transition:.12s;" onmouseover="this.style.background='rgba(239,68,68,.15)'" onmouseout="this.style.background='rgba(239,68,68,.07)'">🗑 Delete This Node</button>`;
+
+  body.innerHTML = html;
+
+  // ── Live input listeners ──────────────────────────────────────────────────
+  body.querySelectorAll('[data-nid][data-key]').forEach(el => {
+    el.addEventListener('input', () => {
+      const n = FB.nodes.find(n=>n.id===el.dataset.nid);
+      if (!n) return;
+      // Handle numeric fields
+      if (el.type==='number') n.data[el.dataset.key] = parseFloat(el.value)||el.value;
+      else n.data[el.dataset.key] = el.value;
+      fbRender();
+    });
+  });
+
+  // ── AI Enrich toggle ──────────────────────────────────────────────────────
+  const aiToggle = document.getElementById('pp-ai-enrich');
+  if (aiToggle) {
+    aiToggle.addEventListener('change', () => {
+      const n = FB.nodes.find(n=>n.id===nid);
+      if (!n) return;
+      n.data.ai_enrich = aiToggle.checked;
+      const track = document.getElementById('pp-ai-enrich-track');
+      if (track) {
+        track.style.background = aiToggle.checked ? 'var(--accent)' : 'var(--surface3)';
+        track.querySelector('span').style.left = aiToggle.checked ? '18px' : '2px';
+      }
+      fbRender();
+    });
+  }
+
+  // ── RAG toggle ───────────────────────────────────────────────────────────
+  const ragToggle = document.getElementById('pp-use-rag');
+  if (ragToggle) {
+    ragToggle.addEventListener('change', () => {
+      const n = FB.nodes.find(n=>n.id===nid);
+      if (!n) return;
+      n.data.use_rag = ragToggle.checked;
+      const track = document.getElementById('pp-rag-track');
+      if (track) {
+        track.style.background = ragToggle.checked ? 'var(--accent)' : 'var(--surface3)';
+        track.querySelector('span').style.left = ragToggle.checked ? '18px' : '2px';
+      }
+    });
+  }
+
+  // ── Jump target selector ─────────────────────────────────────────────────
+  const jumpSel = document.getElementById('pp-jump-target');
+  if (jumpSel) {
+    jumpSel.addEventListener('change', () => {
+      const n = FB.nodes.find(n=>n.id===nid);
+      if (n) { n.data.target_node_id = jumpSel.value; fbRender(); }
+    });
+  }
+
+  // ── Trigger keywords ─────────────────────────────────────────────────────
+  const kwInp = document.getElementById('pp-trigger-kw');
+  if (kwInp) {
+    kwInp.addEventListener('input', () => {
+      FB._flowTriggerKW = kwInp.value.split(',').map(s=>s.trim()).filter(Boolean);
+    });
+  }
+
+  // ── Render dynamic sub-lists ──────────────────────────────────────────────
+  if (node.type==='buttons')   fbPPRenderBtns(node);
+  if (node.type==='condition') fbPPRenderOpts(node);
+  if (node.type==='a_b_test')  fbPPRenderVariants(node);
+  if (node.type==='carousel')  fbPPRenderCards(node);
+  if (node.type==='language')  fbPPRenderLangs(node);
+  if (node.type==='webhook')   fbPPRenderRespMap(node);
+}
+
+function fbPPRenderBtns(node) {
+  const el = document.getElementById('fb-pp-btns');
+  if (!el) return;
+  el.innerHTML = (node.data.buttons||[]).map((b,i)=>`
+    <div style="display:flex;gap:5px;margin-bottom:5px;">
+      <input class="fb-pp-inp" style="flex:1;" value="${esc(b)}" oninput="fbPPUpdateBtn('${node.id}',${i},this.value)">
+      <button onclick="fbPPRemoveBtn('${node.id}',${i})" style="padding:4px 9px;background:transparent;border:1px solid rgba(239,68,68,.3);border-radius:6px;color:#ef4444;cursor:pointer;font-size:12px;flex-shrink:0;">✕</button>
+    </div>`).join('');
+}
+
+function fbPPRenderOpts(node) {
+  const el = document.getElementById('fb-pp-opts');
+  if (!el) return;
+  el.innerHTML = (node.data.options||[]).map((o,i)=>`
+    <div style="display:flex;gap:5px;margin-bottom:5px;">
+      <input class="fb-pp-inp" style="flex:1;" value="${esc(o)}" oninput="fbPPUpdateOpt('${node.id}',${i},this.value)">
+      <button onclick="fbPPRemoveOpt('${node.id}',${i})" style="padding:4px 9px;background:transparent;border:1px solid rgba(239,68,68,.3);border-radius:6px;color:#ef4444;cursor:pointer;font-size:12px;flex-shrink:0;">✕</button>
+    </div>`).join('');
+}
+
+function fbPPRenderVariants(node) {
+  const el = document.getElementById('fb-pp-variants');
+  if (!el) return;
+  el.innerHTML = (node.data.variants||['A','B']).map((v,i)=>`
+    <div style="display:flex;gap:5px;margin-bottom:5px;align-items:center;">
+      <span style="width:20px;height:20px;border-radius:6px;background:rgba(217,70,239,.15);color:#d946ef;font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${String.fromCharCode(65+i)}</span>
+      <input class="fb-pp-inp" style="flex:1;" value="${esc(v)}" oninput="fbPPUpdateVariant('${node.id}',${i},this.value)">
+      <button onclick="fbPPRemoveVariant('${node.id}',${i})" style="padding:4px 9px;background:transparent;border:1px solid rgba(239,68,68,.3);border-radius:6px;color:#ef4444;cursor:pointer;font-size:12px;flex-shrink:0;">✕</button>
+    </div>`).join('');
+}
+
+function fbPPRenderCards(node) {
+  const el = document.getElementById('fb-pp-cards');
+  if (!el) return;
+  el.innerHTML = (node.data.cards||[]).map((c,i)=>`
+    <div style="background:var(--surface2);border:1px solid var(--border2);border-radius:9px;padding:9px;margin-bottom:8px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+        <span style="font-size:10px;font-weight:700;color:var(--text2);">Card ${i+1}</span>
+        <button onclick="fbPPRemoveCard('${node.id}',${i})" style="background:transparent;border:none;color:#ef4444;cursor:pointer;font-size:11px;">✕</button>
+      </div>
+      <input class="fb-pp-inp" style="margin-bottom:4px;" placeholder="Title" value="${esc(c.title||'')}" oninput="fbPPUpdateCard('${node.id}',${i},'title',this.value)">
+      <input class="fb-pp-inp" style="margin-bottom:4px;" placeholder="Subtitle / description" value="${esc(c.subtitle||'')}" oninput="fbPPUpdateCard('${node.id}',${i},'subtitle',this.value)">
+      <input class="fb-pp-inp" style="margin-bottom:4px;" placeholder="Image URL (optional)" value="${esc(c.image||'')}" oninput="fbPPUpdateCard('${node.id}',${i},'image',this.value)">
+      <input class="fb-pp-inp" style="margin-bottom:4px;" placeholder="Button label" value="${esc(c.button||'')}" oninput="fbPPUpdateCard('${node.id}',${i},'button',this.value)">
+      <input class="fb-pp-inp" placeholder="Button URL" value="${esc(c.url||'')}" oninput="fbPPUpdateCard('${node.id}',${i},'url',this.value)">
+    </div>`).join('');
+}
+
+function fbPPRenderLangs(node) {
+  const el = document.getElementById('fb-pp-langs');
+  if (!el) return;
+  el.innerHTML = (node.data.languages||[]).map((l,i)=>`
+    <div style="display:flex;gap:5px;margin-bottom:5px;">
+      <input class="fb-pp-inp" style="flex:1;" value="${esc(l)}" oninput="fbPPUpdateLang('${node.id}',${i},this.value)">
+      <button onclick="fbPPRemoveLang('${node.id}',${i})" style="padding:4px 9px;background:transparent;border:1px solid rgba(239,68,68,.3);border-radius:6px;color:#ef4444;cursor:pointer;font-size:12px;flex-shrink:0;">✕</button>
+    </div>`).join('');
+}
+
+function fbPPRenderRespMap(node) {
+  const el = document.getElementById('fb-pp-resp-map');
+  if (!el) return;
+  el.innerHTML = (node.data.response_map||[]).map((m,i)=>`
+    <div style="display:flex;gap:4px;margin-bottom:5px;align-items:center;">
+      <input class="fb-pp-inp" style="flex:1;" placeholder="response.field" value="${esc(m.from||'')}" oninput="fbPPUpdateRespMap('${node.id}',${i},'from',this.value)">
+      <span style="color:var(--muted);font-size:11px;flex-shrink:0;">→</span>
+      <input class="fb-pp-inp" style="flex:1;" placeholder="variable_name" value="${esc(m.to||'')}" oninput="fbPPUpdateRespMap('${node.id}',${i},'to',this.value)">
+      <button onclick="fbPPRemoveRespMap('${node.id}',${i})" style="padding:4px 7px;background:transparent;border:1px solid rgba(239,68,68,.3);border-radius:6px;color:#ef4444;cursor:pointer;font-size:11px;flex-shrink:0;">✕</button>
+    </div>`).join('');
+}
+
+// ── Global handlers for inline onclick ─────────────────────────────────────
+window.fbPPUpdateBtn     = (id,i,v)   => { const n=FB.nodes.find(n=>n.id===id); if(n){n.data.buttons[i]=v; fbRender();} };
+window.fbPPRemoveBtn     = (id,i)     => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.buttons.splice(i,1); fbRender(); fbRenderProps(n);} };
+window.fbPPAddBtn        = (id)       => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.buttons.push('New Option'); fbRender(); fbRenderProps(n);} };
+window.fbPPUpdateOpt     = (id,i,v)   => { const n=FB.nodes.find(n=>n.id===id); if(n){n.data.options[i]=v; fbRender();} };
+window.fbPPRemoveOpt     = (id,i)     => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.options.splice(i,1); fbRender(); fbRenderProps(n);} };
+window.fbPPAddOpt        = (id)       => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.options.push('New condition'); fbRender(); fbRenderProps(n);} };
+window.fbPPUpdateVariant = (id,i,v)   => { const n=FB.nodes.find(n=>n.id===id); if(n){n.data.variants[i]=v; fbRender();} };
+window.fbPPRemoveVariant = (id,i)     => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.variants.splice(i,1); fbRender(); fbRenderProps(n);} };
+window.fbPPAddVariant    = (id)       => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){ const l=String.fromCharCode(65+(n.data.variants||[]).length); n.data.variants.push(l); fbRender(); fbRenderProps(n);} };
+window.fbPPUpdateCard    = (id,i,k,v) => { const n=FB.nodes.find(n=>n.id===id); if(n&&n.data.cards[i]){n.data.cards[i][k]=v; fbRender();} };
+window.fbPPRemoveCard    = (id,i)     => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.cards.splice(i,1); fbRender(); fbRenderProps(n);} };
+window.fbPPAddCard       = (id)       => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.cards.push({title:'New Card',subtitle:'',image:'',button:'Learn More',url:''}); fbRender(); fbRenderProps(n);} };
+window.fbPPUpdateLang    = (id,i,v)   => { const n=FB.nodes.find(n=>n.id===id); if(n){n.data.languages[i]=v; fbRender();} };
+window.fbPPRemoveLang    = (id,i)     => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.languages.splice(i,1); fbRender(); fbRenderProps(n);} };
+window.fbPPAddLang       = (id)       => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.languages.push('New Language'); fbRender(); fbRenderProps(n);} };
+window.fbPPUpdateRespMap = (id,i,k,v) => { const n=FB.nodes.find(n=>n.id===id); if(n&&n.data.response_map[i]){n.data.response_map[i][k]=v;} };
+window.fbPPRemoveRespMap = (id,i)     => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){n.data.response_map.splice(i,1); fbRenderProps(n);} };
+window.fbPPAddRespMap    = (id)       => { fbSnapshot(); const n=FB.nodes.find(n=>n.id===id); if(n){if(!n.data.response_map)n.data.response_map=[]; n.data.response_map.push({from:'',to:''}); fbRenderProps(n);} };
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   TEMPLATES MODAL
+   ═══════════════════════════════════════════════════════════════════════════ */
+window.fbShowTemplates = function() {
+  fbShowModal('fb-modal-templates');
+  const body = document.getElementById('fb-templates-body');
+  if (!body) return;
+  body.innerHTML = Object.entries(TEMPLATES).map(([cat, data]) => `
+    <div style="margin-bottom:28px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:12px;">
+        <span style="font-size:20px;">${data.icon}</span>
+        <div style="font-size:13px;font-weight:800;color:var(--text);">${cat}</div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;">
+        ${data.templates.map((tpl,i) => `
+          <div class="fb-tpl-card" onclick="fbLoadTemplate('${cat}',${i})">
+            <div style="font-size:11px;font-weight:700;color:var(--text);margin-bottom:4px;">${tpl.name}</div>
+            <div style="font-size:10px;color:var(--muted);line-height:1.5;">${tpl.desc}</div>
+            <div style="margin-top:8px;font-size:9px;font-weight:700;color:${data.color};text-transform:uppercase;letter-spacing:.06em;">${tpl.nodes.length} nodes · ${tpl.edges.length} connections</div>
+          </div>`).join('')}
+      </div>
+    </div>`).join('');
+};
+
+window.fbLoadTemplate = function(cat, idx) {
+  const tpl = TEMPLATES[cat]?.templates?.[idx];
+  if (!tpl) return;
+  fbSnapshot();
+  // Deep clone
+  FB.nodes = JSON.parse(JSON.stringify(tpl.nodes));
+  FB.edges = JSON.parse(JSON.stringify(tpl.edges));
+  FB.selected = null;
+  document.getElementById('fb-flow-name').value = tpl.name;
+  fbCloseModal('fb-modal-templates');
+  fbRender();
+  setTimeout(fbFitScreen, 80);
+  fbShowToast('Template loaded: ' + tpl.name, 'success');
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   FLOWS CRUD
+   ═══════════════════════════════════════════════════════════════════════════ */
+window.fbShowFlowsList = async function() {
+  fbShowModal('fb-modal-flows');
+  await fbRefreshFlows();
+};
+
+async function fbRefreshFlows() {
+  const body  = document.getElementById('fb-flows-body');
+  const flows = await fetch(`/api/flows/${FB.botId}`).then(r=>r.json()).catch(()=>[]);
+  if (!flows.length) {
+    body.innerHTML = '<div style="text-align:center;padding:24px;color:var(--muted);font-size:12px;">No flows yet. Click "+ New Flow" to create one.</div>';
+    return;
+  }
+  body.innerHTML = flows.map(f=>`
+    <div class="fb-flow-row ${f.active?'fb-live':''}" onclick="fbLoadFlow(${f.id})">
+      <div style="flex:1;">
+        <div style="font-weight:700;font-size:13px;">${esc(f.name)}</div>
+        <div style="font-size:11px;color:var(--muted);">Updated ${(f.updated_at||'').slice(0,10)||'—'}</div>
+      </div>
+      ${f.active?'<span style="background:rgba(16,185,129,.18);color:#10b981;padding:2px 9px;border-radius:99px;font-size:10px;font-weight:700;border:1px solid rgba(16,185,129,.3);">● LIVE</span>':'<span style="background:rgba(99,102,241,.12);color:var(--accent);padding:2px 9px;border-radius:99px;font-size:10px;font-weight:700;">Draft</span>'}
+      <button onclick="event.stopPropagation();fbDeleteFlowFromList(${f.id})" style="background:transparent;border:none;color:var(--muted);cursor:pointer;padding:3px 7px;font-size:14px;">🗑</button>
+    </div>`).join('');
+}
+
+window.fbNewFlow = async function() {
+  const name = prompt('Flow name:','New Flow'); if(!name) return;
+  const d = await fetch(`/api/flows/${FB.botId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})}).then(r=>r.json());
+  FB.flowId=d.id; FB.flowActive=false;
+  FB.nodes=[]; FB.edges=[];
+  document.getElementById('fb-flow-name').value=name;
+  fbUpdateBadge();
+  fbAddNode('start',160,120);
+  fbCloseModal('fb-modal-flows');
+  fbShowToast('New flow created','success');
+};
+
+window.fbLoadFlow = async function(id) {
+  const f = await fetch(`/api/flows/flow/${id}`).then(r=>r.json()).catch(()=>null);
+  if (!f) return;
+  FB.flowId=id; FB.flowActive=!!f.active;
+  FB.nodes=JSON.parse(f.nodes||'[]');
+  FB.edges=JSON.parse(f.edges||'[]');
+  FB._flowTriggerKW = JSON.parse(f.trigger_keywords||'[]');
+  FB._flowPriority  = f.priority || 0;
+  document.getElementById('fb-flow-name').value=f.name;
+  fbUpdateBadge();
+  fbCloseModal('fb-modal-flows');
+  fbRender();
+  setTimeout(fbFitScreen,80);
+  fbShowToast('Loaded: '+f.name);
+};
+
+window.fbDeleteFlowFromList = async function(id) {
+  if (!confirm('Delete this flow?')) return;
+  await fetch(`/api/flows/flow/${id}`,{method:'DELETE'});
+  if (FB.flowId===id) { FB.flowId=null; FB.nodes=[]; FB.edges=[]; fbRender(); }
+  fbRefreshFlows();
+};
+
+async function fbLoadLatestFlow() {
+  const flows = await fetch(`/api/flows/${FB.botId}`).then(r=>r.json()).catch(()=>[]);
+  if (flows.length) { await fbLoadFlow(flows[0].id); }
+  else { FB.flowId=null; FB.flowActive=false; FB.nodes=[]; FB.edges=[]; fbUpdateBadge(); fbAddNode('start',160,120); fbRender(); }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   SAVE & PUBLISH
+   ═══════════════════════════════════════════════════════════════════════════ */
+window.fbSaveFlow = async function() {
+  const name = document.getElementById('fb-flow-name').value.trim()||'Untitled Flow';
+  const saveBtn = document.querySelector('[onclick="fbSaveFlow()"]') || document.querySelector('button[onclick*="fbSaveFlow"]');
+  if (saveBtn) { saveBtn.disabled = true; saveBtn.textContent = '⏳ Saving…'; }
+  try {
+    if (!FB.botId) {
+      fbShowToast('No bot selected. Reload the page.', 'error');
+      return;
+    }
+    if (!FB.flowId) {
+      const resp = await fetch(`/api/flows/${FB.botId}`,{
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({name})
+      });
+      if (!resp.ok) throw new Error('Create flow failed: ' + resp.status + ' ' + await resp.text());
+      const d = await resp.json();
+      FB.flowId = d.id;
+      if (!FB.flowId) throw new Error('Server returned no flow id');
+    }
+    const saveResp = await fetch(`/api/flows/flow/${FB.flowId}`,{
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        name,
+        nodes: FB.nodes,
+        edges: FB.edges,
+        trigger_keywords: FB._flowTriggerKW || [],
+        priority: FB._flowPriority || 0,
+      })
+    });
+    if (!saveResp.ok) throw new Error('Save failed: ' + saveResp.status + ' ' + await saveResp.text());
+    document.getElementById('fb-pub-btn').style.display='flex';
+    fbUpdateBadge();
+    fbShowToast('Saved ✓ (bot: ' + FB.botId + ', flow: ' + FB.flowId + ')','success');
+    console.log('[fbSaveFlow] saved flow', FB.flowId, 'for bot', FB.botId);
+  } catch(err) {
+    console.error('[fbSaveFlow]', err);
+    fbShowToast('Save failed: ' + err.message, 'error');
+  } finally {
+    if (saveBtn) { saveBtn.disabled = false; saveBtn.textContent = '💾 Save'; }
+  }
+};
+
+window.fbTogglePublish = async function() {
+  if (!FB.flowId) { fbShowToast('Save the flow first','error'); return; }
+  const pubBtn = document.getElementById('fb-pub-btn');
+  if (pubBtn) { pubBtn.disabled = true; pubBtn.textContent = '⏳…'; }
+  try {
+    await fbSaveFlow();
+    if (!FB.flowId) { fbShowToast('Save failed — cannot publish','error'); return; }
+    if (FB.flowActive) {
+      const r = await fetch(`/api/flows/flow/${FB.flowId}/deactivate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+      if (!r.ok) throw new Error('Deactivate failed: ' + r.status);
+      FB.flowActive = false;
+      fbShowToast('Unpublished — bot back to AI/RAG mode');
+    } else {
+      if (!confirm(`Publish flow "${document.getElementById('fb-flow-name').value}"?
+
+Bot ID: ${FB.botId}
+Flow ID: ${FB.flowId}
+
+The chatbot will follow this flow for all users.`)) return;
+      const r = await fetch(`/api/flows/flow/${FB.flowId}/activate`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({})});
+      if (!r.ok) throw new Error('Activate failed: ' + r.status);
+      FB.flowActive = true;
+      fbShowToast('🚀 Flow LIVE on bot: ' + FB.botId, 'success');
+      console.log('[fbTogglePublish] published flow', FB.flowId, 'for bot', FB.botId);
+    }
+    fbUpdateBadge(); fbRender();
+  } catch(err) {
+    console.error('[fbTogglePublish]', err);
+    fbShowToast('Error: ' + err.message, 'error');
+  } finally {
+    if (pubBtn) pubBtn.disabled = false;
+  }
+};
+
+function fbUpdateBadge() {
+  const badge = document.getElementById('fb-badge');
+  const btn   = document.getElementById('fb-pub-btn');
+  if (!badge||!btn) return;
+  btn.style.display = FB.flowId ? 'flex' : 'none';
+  if (FB.flowActive) {
+    badge.textContent='● LIVE'; badge.style.cssText='padding:2px 10px;border-radius:99px;font-size:10px;font-weight:700;background:rgba(16,185,129,.2);color:#10b981;border:1px solid rgba(16,185,129,.3);';
+    btn.textContent='⏹ Unpublish'; btn.className='fb-pub-btn unpub';
+  } else {
+    badge.textContent='Draft'; badge.style.cssText='padding:2px 10px;border-radius:99px;font-size:10px;font-weight:700;background:rgba(99,102,241,.12);color:var(--accent);border:1px solid rgba(99,102,241,.3);';
+    btn.textContent='▶ Publish'; btn.className='fb-pub-btn';
+  }
+}
+
+window.fbClearCanvas = function() {
+  if (!confirm('Clear all nodes and connections?')) return;
+  fbSnapshot();
+  FB.nodes=[]; FB.edges=[]; FB.selected=null;
+  fbRender(); fbRenderProps(null);
+  fbAddNode('start',160,120);
+};
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   MODAL HELPERS
+   ═══════════════════════════════════════════════════════════════════════════ */
+function fbShowModal(id) {
+  const el=document.getElementById(id); if(el){el.style.display='flex';}
+}
+window.fbCloseModal = function(id) {
+  const el=document.getElementById(id); if(el){el.style.display='none';}
+};
+// Close modal on backdrop click
+['fb-modal-flows','fb-modal-templates'].forEach(id => {
+  const el=document.getElementById(id);
+  if(el) el.addEventListener('click', e=>{ if(e.target===el) fbCloseModal(id); });
+});
+
+function fbShowToast(msg, type='info') {
+  const t=document.createElement('div');
+  const col=type==='error'?'#ef4444':type==='success'?'#10b981':'var(--accent)';
+  t.style.cssText=`position:fixed;bottom:22px;right:22px;padding:10px 18px;background:var(--surface);border-left:3px solid ${col};border-radius:10px;font-size:12px;font-weight:600;color:var(--text);box-shadow:0 4px 24px rgba(0,0,0,.5);z-index:9999;font-family:var(--font);animation:toastFade .25s ease-out;`;
+  t.textContent=msg; document.body.appendChild(t);
+  setTimeout(()=>t.remove(),2800);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   INIT — watch for panel open to handle resize
+   ═══════════════════════════════════════════════════════════════════════════ */
+const fbObserver = new MutationObserver(() => {
+  const panel = document.getElementById('flow-builder-panel');
+  if (panel && panel.style.display==='flex') fbResizeCanvas();
+});
+const fbPanel = document.getElementById('flow-builder-panel');
+if (fbPanel) fbObserver.observe(fbPanel, {attributes:true, attributeFilter:['style']});
+
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   STANDALONE PAGE INIT — runs inside IIFE so all functions are accessible
+   ═══════════════════════════════════════════════════════════════════════════ */
+async function initStandalone() {
+  // 1. Build palette — fills the left sidebar with draggable nodes
+  fbBuildPalette();
+
+  // 2. Size the canvas to fill the viewport
+  fbResizeCanvas();
+
+  // 3. Resolve bot ID
+  try {
+    const p = new URLSearchParams(window.location.search);
+    const paramBot = p.get('bot_id') || localStorage.getItem('peersive_current_bot') || 'default';
+    const bots = await fetch('/api/bots').then(r=>r.json()).catch(()=>[]);
+    const bot = bots.find(b=>b.id===paramBot) || bots[0];
+    FB.botId = bot ? bot.id : paramBot;
+    if (!FB.botId) FB.botId = 'default';
+    // Save so chat widget can reference same bot
+    localStorage.setItem('peersive_current_bot', FB.botId);
+    console.log('[FlowBuilder] botId resolved =', FB.botId);
+    const bd = document.getElementById('fb-bot-display');
+    if (bd && bot) bd.textContent = '🤖 ' + (bot.name || bot.id);
+  } catch(_) {
+    FB.botId = localStorage.getItem('peersive_current_bot') || 'default';
+    console.log('[FlowBuilder] botId fallback =', FB.botId);
+  }
+
+  // 4. Load existing flows from DB
+  await fbLoadLatestFlow();
+
+  // 5. Resize on window change
+  window.addEventListener('resize', fbResizeCanvas);
+}
+
+// Auto-run when DOM is ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initStandalone);
+} else {
+  initStandalone();
+}
+
+})(); // end IIFE
+</script>
+
+
+<script>
+// Theme toggle (must be outside IIFE so button onclick can reach it)
+function toggleFBTheme() {
+  const l = document.documentElement.classList.toggle('light');
+  localStorage.setItem('peersive_theme', l ? 'light' : 'dark');
+}
+// Apply saved theme before first paint
+(function() {
+  if (localStorage.getItem('peersive_theme') === 'light')
+    document.documentElement.classList.add('light');
+})();
+</script>
+</body>
+</html>
