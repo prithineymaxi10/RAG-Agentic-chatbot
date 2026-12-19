@@ -1,0 +1,2030 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peersive Studio</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Space+Mono:wght@400;700&family=Syne:wght@700;800;900&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── CSS VARIABLES ── */
+:root {
+  --font: 'Plus Jakarta Sans', sans-serif;
+  /* dark (default) */
+  --bg:       #09090b;
+  --surface:  #111113;
+  --surface2: #18181b;
+  --border:   #27272a;
+  --border2:  #3f3f46;
+  --text:     #f4f4f5;
+  --text2:    #a1a1aa;
+  --text3:    #71717a;
+  --muted:    #52525b;
+  --accent:   #6366f1;
+  --accent2:  #a78bfa;
+  --input-bg: #1c1c1e;
+  --canvas-bg:#0c0c0e;
+  --dot-color:#3f3f4620;
+  --shadow:   0 40px 100px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.07);
+  --shadow-h: 0 48px 120px rgba(0,0,0,.7), 0 0 0 1px rgba(99,102,241,.3);
+  --hint-bg:  rgba(24,24,27,.85);
+  --sw-on:    white;
+  --rng-bg:   #27272a;
+  --rng-thumb:#09090b;
+}
+html.light {
+  --bg:       #f5f5f7;
+  --surface:  #ffffff;
+  --surface2: #f5f5f7;
+  --border:   #d2d2d7;
+  --border2:  #b8b8bf;
+  --text:     #1d1d1f;
+  --text2:    #424245;
+  --text3:    #86868b;
+  --muted:    #6e6e73;
+  --accent:   #0066cc;
+  --accent2:  #5e5ce6;
+  --input-bg: #ffffff;
+  --canvas-bg:#eeeef0;
+  --dot-color:#c8c8ce30;
+  --shadow:   0 20px 60px rgba(0,0,0,.12), 0 0 0 1px rgba(0,0,0,.06);
+  --shadow-h: 0 28px 80px rgba(0,0,0,.18), 0 0 0 1px rgba(0,102,204,.3);
+  --hint-bg:  rgba(255,255,255,.9);
+  --sw-on:    #1d1d1f;
+  --rng-bg:   #d2d2d7;
+  --rng-thumb:#ffffff;
+}
+
+/* ── RESET & BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body {
+  height: 100%; width: 100%; overflow: hidden;
+  background: var(--bg); color: var(--text);
+  font-family: var(--font);
+  transition: background .25s, color .25s;
+}
+::-webkit-scrollbar { width: 4px; height: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+button { font-family: var(--font); }
+@keyframes slideInUp { from { transform: translateY(100%); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.5;transform:scale(.85)} }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── STUDIO SHELL ── */
+#studio-shell {
+  width: 100%; height: 100vh;
+  display: flex; flex-direction: column;
+  background: var(--bg);
+  transition: background .25s;
+}
+
+/* ── TOOLBAR ── */
+#studio-toolbar {
+  height: 52px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 14px; flex-shrink: 0;
+  overflow-x: auto; overflow-y: hidden;
+  transition: background .25s, border-color .25s;
+}
+#studio-toolbar::-webkit-scrollbar { height: 0; }
+.stool-brand {
+  font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 800;
+  background: linear-gradient(90deg,#a78bfa,#60a5fa);
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  letter-spacing: -.01em; margin-right: 6px; flex-shrink: 0; white-space: nowrap;
+}
+.stool-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; flex-shrink: 0; }
+.stool-btn {
+  display: flex; align-items: center; gap: 5px;
+  padding: 6px 11px; border-radius: 8px;
+  font-size: 11px; font-weight: 700; letter-spacing: .02em;
+  border: 1px solid transparent; cursor: pointer;
+  background: transparent; color: var(--text3); transition: all .15s;
+  white-space: nowrap; flex-shrink: 0;
+}
+.stool-btn:hover { background: var(--surface2); color: var(--text); }
+.stool-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+.stool-btn.ai-btn {
+  background: linear-gradient(135deg,rgba(99,102,241,.12),rgba(139,92,246,.1));
+  border-color: rgba(99,102,241,.25); color: var(--accent2);
+}
+html.light .stool-btn.ai-btn { background: rgba(0,102,204,.08); border-color: rgba(0,102,204,.2); color: var(--accent); }
+.stool-btn.ai-btn.active { background: var(--accent); color: white; border-color: var(--accent); }
+.stool-right { margin-left: auto; display: flex; gap: 8px; align-items: center; flex-shrink: 0; padding-left: 12px; }
+#studio-tmpl-badge {
+  font-size: 10px; font-weight: 700; letter-spacing: .04em;
+  background: linear-gradient(135deg,rgba(99,102,241,.1),rgba(167,139,250,.08));
+  color: var(--accent2); border: 1px solid rgba(167,139,250,.2);
+  padding: 3px 10px; border-radius: 99px; white-space: nowrap;
+}
+html.light #studio-tmpl-badge { color: var(--accent); border-color: rgba(0,102,204,.2); }
+.stool-action {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border-radius: 9px; font-size: 11px; font-weight: 700;
+  cursor: pointer; transition: all .15s; white-space: nowrap;
+  border: 1px solid var(--border2); background: var(--surface2); color: var(--text3);
+}
+.stool-action:hover { background: var(--border); color: var(--text); border-color: var(--muted); }
+.stool-apply {
+  display: flex; align-items: center; gap: 6px;
+  padding: 7px 16px; border-radius: 9px; font-size: 12px; font-weight: 700;
+  cursor: pointer; transition: all .15s; white-space: nowrap; border: none;
+  background: linear-gradient(135deg,#6366f1,#8b5cf6); color: white;
+  box-shadow: 0 4px 14px rgba(99,102,241,.35);
+}
+.stool-apply:hover { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(99,102,241,.5); }
+.stool-close {
+  height: 34px; border-radius: 8px; border: 1px solid var(--border2);
+  background: var(--surface2); color: var(--text3); cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: all .15s; flex-shrink: 0; padding: 0 12px; gap: 6px;
+  font-size: 11px; font-weight: 700;
+}
+.stool-close:hover { background: var(--border); color: var(--text); }
+
+/* ── BODY ── */
+#studio-body { display: flex; flex: 1; overflow: hidden; }
+
+/* ── LEFT PANEL ── */
+#studio-left {
+  width: 220px; border-right: 1px solid var(--border);
+  background: var(--surface); flex-shrink: 0; display: flex; flex-direction: column;
+  transition: background .25s, border-color .25s;
+}
+.studio-panel-tabs { display: flex; border-bottom: 1px solid var(--border); flex-shrink: 0; }
+.studio-ptab {
+  flex: 1; padding: 9px 0; font-size: 10px; font-weight: 700;
+  text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted); cursor: pointer; text-align: center;
+  background: transparent; border: none; transition: .15s;
+  border-bottom: 2px solid transparent;
+}
+.studio-ptab.active { color: var(--accent2); border-bottom-color: var(--accent2); }
+html.light .studio-ptab.active { color: var(--accent); border-bottom-color: var(--accent); }
+.studio-panel-body { flex: 1; overflow-y: auto; padding: 10px; }
+.tmpl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; }
+.tmpl-card {
+  border-radius: 10px; overflow: hidden; cursor: pointer;
+  border: 2px solid transparent; transition: all .2s;
+  aspect-ratio: 3/4.5; position: relative;
+}
+.tmpl-card:hover { border-color: var(--accent); transform: scale(1.03); }
+.tmpl-card.sel { border-color: var(--accent2); box-shadow: 0 0 0 2px rgba(167,139,250,.25); }
+html.light .tmpl-card.sel { box-shadow: 0 0 0 2px rgba(0,102,204,.2); }
+.tmpl-label {
+  position: absolute; bottom: 0; left: 0; right: 0; padding: 4px 6px;
+  background: linear-gradient(to top, rgba(0,0,0,.8), transparent);
+  font-size: 9px; font-weight: 700; color: white;
+  text-transform: uppercase; letter-spacing: .05em;
+}
+.tmpl-cat-label {
+  font-size: 9px; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .1em; color: var(--muted); padding: 10px 6px 6px;
+  display: flex; align-items: center; gap: 5px;
+}
+
+/* ── CENTER CANVAS ── */
+#studio-canvas-wrap {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  background: var(--canvas-bg);
+  background-image: radial-gradient(var(--dot-color) 1px, transparent 1px);
+  background-size: 20px 20px;
+  position: relative; overflow: hidden;
+  transition: background .25s;
+}
+#studio-preview {
+  width: 320px; height: 540px; border-radius: 24px; overflow: hidden;
+  position: relative;
+  box-shadow: var(--shadow);
+  transition: all .3s cubic-bezier(.4,0,.2,1); flex-shrink: 0;
+}
+#studio-preview:hover { transform: translateY(-3px); box-shadow: var(--shadow-h); }
+#sp-bg      { position: absolute; inset: 0; z-index: 0; transition: all .4s; }
+#sp-pattern { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+#sp-overlay { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+#sp-ui      { position: absolute; inset: 0; z-index: 3; display: flex; flex-direction: column; }
+.sp-header  { height: 58px; display: flex; align-items: center; gap: 10px; padding: 0 16px; flex-shrink: 0; transition: all .3s; }
+.sp-icon    { width: 32px; height: 32px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.sp-msgs    { flex: 1; padding: 12px 14px; display: flex; flex-direction: column; gap: 9px; overflow: hidden; }
+.sp-msg     { border-radius: 14px; padding: 9px 12px; font-size: 10.5px; max-width: 80%; line-height: 1.5; transition: all .3s; }
+.sp-msg.bot  { align-self: flex-start; }
+.sp-msg.user { align-self: flex-end; }
+.sp-input-wrap { padding: 10px 12px; flex-shrink: 0; }
+.sp-input-bar  { border-radius: 14px; display: flex; align-items: center; padding: 7px 12px; gap: 8px; transition: all .3s; }
+.sp-input-placeholder { flex: 1; font-size: 10px; opacity: .4; }
+.sp-send { width: 26px; height: 26px; border-radius: 7px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.canvas-hint {
+  position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 6px;
+  background: var(--hint-bg); border: 1px solid var(--border);
+  padding: 5px 14px; border-radius: 99px; pointer-events: none;
+  white-space: nowrap; backdrop-filter: blur(8px);
+  transition: background .25s;
+}
+.canvas-hint-dot { width: 6px; height: 6px; background: #4ade80; border-radius: 50%; animation: pulse 2s infinite; flex-shrink: 0; }
+.canvas-hint-text { font-size: 10px; color: var(--muted); letter-spacing: .04em; }
+
+/* ── RIGHT PANEL ── */
+#studio-right {
+  width: 252px; border-left: 1px solid var(--border);
+  background: var(--surface); overflow-y: auto;
+  flex-shrink: 0; padding: 14px;
+  display: flex; flex-direction: column; gap: 18px;
+  transition: background .25s, border-color .25s;
+}
+.prop-title {
+  font-size: 9px; font-weight: 800; text-transform: uppercase; letter-spacing: .12em;
+  color: var(--muted); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 5px;
+}
+.prop-lbl { font-size: 11px; color: var(--text3); }
+.prop-row  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 7px; }
+.sw-row    { display: flex; gap: 5px; flex-wrap: wrap; }
+.sw {
+  width: 24px; height: 24px; border-radius: 6px; cursor: pointer;
+  border: 2px solid transparent; transition: .15s; position: relative; flex-shrink: 0;
+}
+.sw:hover, .sw.on { border-color: var(--sw-on); transform: scale(1.1); }
+.sw input[type=color] { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; border-radius: 6px; }
+.rng {
+  width: 100%; -webkit-appearance: none; height: 3px;
+  background: var(--rng-bg); border-radius: 99px; outline: none; cursor: pointer;
+}
+.rng::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 13px; height: 13px;
+  border-radius: 50%; background: var(--accent); cursor: pointer;
+  border: 2px solid var(--rng-thumb);
+}
+.sel-input {
+  width: 100%; padding: 6px 9px; border-radius: 7px;
+  background: var(--input-bg); border: 1px solid var(--border2);
+  color: var(--text); font-size: 11px; outline: none; cursor: pointer;
+  transition: border-color .15s;
+}
+.sel-input:focus { border-color: var(--accent); }
+.bg-type-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 5px; }
+.bg-type-btn {
+  padding: 7px 4px; border-radius: 7px; font-size: 10px; font-weight: 700;
+  border: 1px solid var(--border2); background: transparent; color: var(--text3);
+  cursor: pointer; transition: .15s; text-align: center;
+}
+.bg-type-btn:hover { border-color: var(--accent); color: var(--accent2); }
+html.light .bg-type-btn:hover { color: var(--accent); }
+.bg-type-btn.on { background: var(--accent); border-color: var(--accent); color: white; }
+.grad-grid { display: grid; grid-template-columns: repeat(5,1fr); gap: 4px; }
+.grad-swatch { width: 100%; aspect-ratio: 1; border-radius: 6px; cursor: pointer; border: 2px solid transparent; transition: .15s; }
+.grad-swatch:hover, .grad-swatch.on { border-color: var(--sw-on); transform: scale(1.1); }
+.img-drop {
+  border: 2px dashed var(--border2); border-radius: 9px; padding: 14px;
+  text-align: center; cursor: pointer; transition: .15s; position: relative; overflow: hidden;
+}
+.img-drop:hover { border-color: var(--accent); }
+.img-drop input[type=file] { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.quick-imgs { display: grid; grid-template-columns: repeat(3,1fr); gap: 5px; }
+.quick-img-btn {
+  aspect-ratio: 4/3; border-radius: 8px; cursor: pointer;
+  border: 2px solid transparent; transition: .15s;
+  height: 40px; background-size: cover; background-position: center;
+}
+.quick-img-btn:hover { border-color: var(--accent); transform: scale(1.03); }
+.quick-img-btn.on { border-color: var(--accent2); }
+html.light .quick-img-btn.on { border-color: var(--accent); }
+.pat-btn {
+  padding: 6px 10px; border-radius: 7px; font-size: 10px; font-weight: 700;
+  border: 1px solid var(--border2); background: transparent; color: var(--text3);
+  cursor: pointer; transition: .15s;
+}
+.pat-btn:hover, .pat-btn.on { border-color: var(--accent); color: var(--accent2); background: rgba(99,102,241,.08); }
+html.light .pat-btn:hover, html.light .pat-btn.on { color: var(--accent); background: rgba(0,102,204,.06); }
+.font-pill {
+  padding: 5px 10px; border-radius: 7px; font-size: 11px; font-weight: 700;
+  border: 1px solid var(--border2); background: transparent; color: var(--text3);
+  cursor: pointer; transition: .15s;
+}
+.font-pill:hover, .font-pill.on { border-color: var(--accent); color: var(--text); background: rgba(99,102,241,.1); }
+html.light .font-pill:hover, html.light .font-pill.on { background: rgba(0,102,204,.08); }
+.shadow-opt { padding: 5px 9px; border-radius: 6px; font-size: 10px; font-weight: 700; border: 1px solid var(--border2); background: transparent; color: var(--text3); cursor: pointer; transition: .15s; }
+.shadow-opt:hover, .shadow-opt.on { border-color: var(--accent); color: var(--accent2); background: rgba(99,102,241,.08); }
+html.light .shadow-opt:hover, html.light .shadow-opt.on { color: var(--accent); }
+.check-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+.check-row label { font-size: 11px; color: var(--text3); }
+input[type=checkbox] { accent-color: var(--accent); width: 14px; height: 14px; }
+input[type=color] { cursor: pointer; }
+
+/* ── SEARCH INPUT IN LEFT PANEL ── */
+#tmpl-search {
+  background: var(--input-bg) !important; border: 1px solid var(--border2) !important;
+  color: var(--text) !important;
+}
+#tmpl-search::placeholder { color: var(--muted) !important; }
+
+/* ── TOAST ── */
+#studio-toast {
+  position: fixed; bottom: 24px; right: 24px; z-index: 9999;
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 12px; padding: 12px 18px;
+  font-size: 13px; font-weight: 600; color: var(--text);
+  box-shadow: 0 8px 32px rgba(0,0,0,.3);
+  display: none;
+  animation: slideInUp .3s cubic-bezier(.16,1,.3,1);
+  max-width: 360px; line-height: 1.5;
+  transition: background .25s;
+}
+#studio-toast.show { display: block; }
+#studio-toast a { color: var(--accent2); text-decoration: none; }
+html.light #studio-toast a { color: var(--accent); }
+#studio-toast a:hover { text-decoration: underline; }
+</style>
+</head>
+<body>
+
+<div id="studio-shell">
+
+  <!-- TOOLBAR -->
+  <div id="studio-toolbar">
+    <span class="stool-brand">Peersive Studio</span>
+    <span class="stool-sep"></span>
+
+    <button class="stool-btn active" id="stool-bg" onclick="setStudioMode('bg')">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+      Background
+    </button>
+    <button class="stool-btn" id="stool-colors" onclick="setStudioMode('colors')">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 2a10 10 0 0 1 0 20M12 12h8"/></svg>
+      Colors
+    </button>
+    <button class="stool-btn" id="stool-layout" onclick="setStudioMode('layout')">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/></svg>
+      Layout
+    </button>
+    <button class="stool-btn" id="stool-typo" onclick="setStudioMode('typo')">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9" y1="20" x2="15" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+      Typography
+    </button>
+    <button class="stool-btn" id="stool-effects" onclick="setStudioMode('effects')">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      Effects
+    </button>
+    <button class="stool-btn" id="stool-avatar" onclick="setStudioMode('avatar')">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Avatar
+    </button>
+
+    <span class="stool-sep"></span>
+
+    <button class="stool-btn ai-btn" id="stool-ai" onclick="setStudioMode('ai')">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2 9.09 8.26 2 9.27l5 4.87L5.82 21 12 17.77 18.18 21l-1.18-6.86L22 9.27l-7.09-1.01L12 2z"/></svg>
+      AI Generate
+    </button>
+
+    <span class="stool-sep"></span>
+
+    <button class="stool-btn" onclick="studioUndo()" title="Undo (Ctrl+Z)">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      Undo
+    </button>
+    <button class="stool-btn" onclick="studioReset()" title="Reset to template">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M23 4v6h-6"/><path d="M1 20v-6h6"/><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/></svg>
+      Reset
+    </button>
+
+    <div class="stool-right">
+      <span id="studio-tmpl-badge"></span>
+      <button class="stool-action" onclick="studioExportCSS()">
+        <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export CSS
+      </button>
+      <button class="stool-apply" onclick="studioApply()">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg>
+        Apply to Chatbot
+      </button>
+      <button class="stool-action" id="studio-theme-btn" onclick="studioToggleTheme()" title="Toggle light/dark" style="width:34px;height:34px;padding:0;justify-content:center;flex-shrink:0;">
+        <svg id="studio-theme-icon" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+      <button class="stool-close" onclick="closeStudio()" title="Back to Dashboard (Esc)">
+        <svg width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 12H5M12 5l-7 7 7 7"/></svg>
+        Dashboard
+      </button>
+    </div>
+  </div>
+
+  <!-- BODY -->
+  <div id="studio-body">
+
+    <!-- LEFT: Templates / Layers -->
+    <div id="studio-left">
+      <div class="studio-panel-tabs">
+        <button class="studio-ptab active" id="sptab-templates" onclick="switchStudioLeftTab('templates')">Templates</button>
+        <button class="studio-ptab" id="sptab-layers" onclick="switchStudioLeftTab('layers')">Layers</button>
+      </div>
+      <div class="studio-panel-body" id="studio-left-body"></div>
+    </div>
+
+    <!-- CENTER: Live Preview -->
+    <div id="studio-canvas-wrap">
+      <div id="studio-preview">
+        <div id="sp-bg"></div>
+        <div id="sp-pattern"></div>
+        <div id="sp-overlay"></div>
+        <div id="sp-ui">
+          <div class="sp-header" id="sp-header">
+            <div class="sp-icon" id="sp-icon">
+              <svg width="16" height="16" fill="white" viewBox="0 0 24 24"><rect x="3" y="11" width="18" height="10" rx="2"/><path d="M12 3a2 2 0 0 1 2 2v4H10V5a2 2 0 0 1 2-2z"/></svg>
+            </div>
+            <div>
+              <div style="font-weight:700;font-size:12px;" id="sp-botname">SupportAI</div>
+              <div style="font-size:9.5px;opacity:.75;" id="sp-status">● Online</div>
+            </div>
+          </div>
+          <div class="sp-msgs">
+            <div class="sp-msg bot" id="sp-bot1">Hello! How can I help you today?</div>
+            <div class="sp-msg user" id="sp-user1">I need some help please!</div>
+            <div class="sp-msg bot" id="sp-bot2">Of course! I'm happy to assist.</div>
+          </div>
+          <div class="sp-input-wrap" id="sp-input-wrap">
+            <div class="sp-input-bar" id="sp-input-bar">
+              <span class="sp-input-placeholder">Type a message…</span>
+              <div class="sp-send" id="sp-send-btn">
+                <svg width="11" height="11" fill="white" viewBox="0 0 24 24"><path d="M2 21l21-9L2 3v7l15 2-15 2z"/></svg>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="canvas-hint">
+        <span class="canvas-hint-dot"></span>
+        <span class="canvas-hint-text">LIVE PREVIEW · Changes apply instantly</span>
+      </div>
+    </div>
+
+    <!-- RIGHT: Properties -->
+    <div id="studio-right"></div>
+
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="studio-toast"></div>
+
+<script>
+// ── CSS VAR HELPERS FOR DYNAMIC PANEL HTML ────────────────────────────────────
+// These return the current CSS variable value so panels look correct in both themes
+const V = {
+    get bg()      { return getComputedStyle(document.documentElement).getPropertyValue('--bg').trim() || '#09090b'; },
+    get surface() { return getComputedStyle(document.documentElement).getPropertyValue('--surface').trim() || '#111113'; },
+    get surface2(){ return getComputedStyle(document.documentElement).getPropertyValue('--surface2').trim() || '#18181b'; },
+    get border()  { return getComputedStyle(document.documentElement).getPropertyValue('--border').trim() || '#27272a'; },
+    get border2() { return getComputedStyle(document.documentElement).getPropertyValue('--border2').trim() || '#3f3f46'; },
+    get text()    { return getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#f4f4f5'; },
+    get text2()   { return getComputedStyle(document.documentElement).getPropertyValue('--text2').trim() || '#a1a1aa'; },
+    get text3()   { return getComputedStyle(document.documentElement).getPropertyValue('--text3').trim() || '#71717a'; },
+    get muted()   { return getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#52525b'; },
+    get accent()  { return getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#6366f1'; },
+    get accent2() { return getComputedStyle(document.documentElement).getPropertyValue('--accent2').trim() || '#a78bfa'; },
+    get input()   { return getComputedStyle(document.documentElement).getPropertyValue('--input-bg').trim() || '#1c1c1e'; },
+};
+
+const GRADIENTS = [
+    // Cool
+    'linear-gradient(135deg,#667eea,#764ba2)',
+    'linear-gradient(135deg,#4facfe,#00f2fe)',
+    'linear-gradient(135deg,#30cfd0,#330867)',
+    'linear-gradient(160deg,#0f0c29,#302b63,#24243e)',
+    'linear-gradient(135deg,#1a1a2e,#16213e,#0f3460)',
+    'linear-gradient(160deg,#000428,#004e92)',
+    'linear-gradient(135deg,#0d0221,#1a0533)',
+    // Warm
+    'linear-gradient(135deg,#f6d365,#fda085)',
+    'linear-gradient(135deg,#fa709a,#fee140)',
+    'linear-gradient(135deg,#f97316,#ec4899,#8b5cf6)',
+    'linear-gradient(160deg,#ff0040,#ff6600,#ffcc00)',
+    'linear-gradient(135deg,#7c2d12,#ea580c)',
+    // Nature
+    'linear-gradient(135deg,#84fab0,#8fd3f4)',
+    'linear-gradient(135deg,#43e97b,#38f9d7)',
+    'linear-gradient(135deg,#d4fc79,#96e6a1)',
+    'linear-gradient(135deg,#134e5e,#71b280)',
+    'linear-gradient(160deg,#052e16,#14532d,#166534)',
+    'linear-gradient(135deg,#0d9488,#0891b2)',
+    // Vivid
+    'linear-gradient(135deg,#f093fb,#f5576c)',
+    'linear-gradient(135deg,#a18cd1,#fbc2eb)',
+    'linear-gradient(135deg,#c471f5,#fa71cd)',
+    'linear-gradient(135deg,#f0abfc,#a78bfa,#67e8f9)',
+    'linear-gradient(135deg,#667eea,#764ba2,#f093fb)',
+    // Radial & Conic
+    'radial-gradient(circle at 30% 30%,#7928ca,#ff0080)',
+    'radial-gradient(ellipse at top,#13111c,#09090b)',
+    'radial-gradient(circle at 20% 80%,#1a0533,#000)',
+    'conic-gradient(from 180deg,#4f46e5,#06b6d4,#10b981,#f59e0b,#ef4444,#4f46e5)',
+    // Mesh-like
+    'linear-gradient(160deg,#0ea5e9,#38bdf8,#7dd3fc)',
+    'linear-gradient(160deg,#e0f2fe,#bae6fd,#7dd3fc)',
+    'linear-gradient(135deg,#fdf2f8,#fce7f3,#fbcfe8)',
+    'linear-gradient(135deg,#ecfdf5,#d1fae5,#a7f3d0)',
+];
+
+const QUICK_BG_IMAGES = [
+    { label:'Abstract', url:'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=600&q=80' },
+    { label:'Dark Waves', url:'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?w=600&q=80' },
+    { label:'Neon', url:'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&q=80' },
+    { label:'Gradient', url:'https://images.unsplash.com/photo-1579546929518-9e396f3cc809?w=600&q=80' },
+    { label:'Space', url:'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=600&q=80' },
+    { label:'Forest', url:'https://images.unsplash.com/photo-1441974231531-c6227db76b6e?w=600&q=80' },
+];
+
+const TEMPLATES = [
+  // ══ DARK ══
+  { id:'midnight', name:'Midnight', cat:'Dark',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#0f0c29,#302b63,#24243e)', pattern:'none' },
+    header:{ bg:'#ffffff08', text:'#fff', accent:'#a78bfa', blur:true },
+    msgs:{ botBg:'#1e1b4b', botText:'#e0e7ff', userBg:'#7c3aed', userText:'#fff', r:16 },
+    input:{ bg:'#0f0c29', border:'#4c1d9560', btn:'#7c3aed' },
+    font:'DM Sans', radius:28, thumb:'linear-gradient(160deg,#0f0c29,#302b63,#24243e)', accent:'#a78bfa' },
+
+  { id:'obsidian', name:'Obsidian', cat:'Dark',
+    bg:{ type:'solid', color:'#09090b', pattern:'grid', patternColor:'#ffffff08', patternSize:20 },
+    header:{ bg:'#18181b', text:'#f4f4f5', accent:'#6366f1', blur:false },
+    msgs:{ botBg:'#27272a', botText:'#e4e4e7', userBg:'#4f46e5', userText:'#fff', r:12 },
+    input:{ bg:'#18181b', border:'#3f3f46', btn:'#4f46e5' },
+    font:'Space Mono', radius:16, thumb:'#09090b', accent:'#6366f1' },
+
+  { id:'void', name:'Void', cat:'Dark',
+    bg:{ type:'gradient', gradient:'radial-gradient(ellipse at top,#13111c,#09090b)', pattern:'dots', patternColor:'#ffffff06', patternSize:22 },
+    header:{ bg:'#13111c', text:'#e8d5ff', accent:'#c084fc', blur:false },
+    msgs:{ botBg:'#1c1826', botText:'#e8d5ff', userBg:'#9333ea', userText:'#fff', r:14 },
+    input:{ bg:'#0d0b14', border:'#7c3aed40', btn:'#9333ea' },
+    font:'Space Mono', radius:18, thumb:'radial-gradient(ellipse at top,#13111c,#09090b)', accent:'#c084fc' },
+
+  { id:'charcoal', name:'Charcoal', cat:'Dark',
+    bg:{ type:'solid', color:'#1a1a2e', pattern:'grid', patternColor:'#ffffff08', patternSize:18 },
+    header:{ bg:'#16213e', text:'#e2e8f0', accent:'#e94560', blur:false },
+    msgs:{ botBg:'#16213e', botText:'#e2e8f0', userBg:'#e94560', userText:'#fff', r:10 },
+    input:{ bg:'#0f3460', border:'#e9456030', btn:'#e94560' },
+    font:'Space Mono', radius:14, thumb:'linear-gradient(160deg,#1a1a2e,#16213e,#0f3460)', accent:'#e94560' },
+
+  { id:'carbon', name:'Carbon', cat:'Dark',
+    bg:{ type:'solid', color:'#111111', pattern:'lines', patternColor:'#ffffff09', patternSize:12 },
+    header:{ bg:'#1a1a1a', text:'#ffffff', accent:'#facc15', blur:false },
+    msgs:{ botBg:'#222222', botText:'#e5e5e5', userBg:'#facc15', userText:'#000', r:8 },
+    input:{ bg:'#111111', border:'#333333', btn:'#facc15' },
+    font:'Space Mono', radius:10, thumb:'linear-gradient(160deg,#111111,#1a1a1a)', accent:'#facc15' },
+
+  { id:'eclipse', name:'Eclipse', cat:'Dark',
+    bg:{ type:'gradient', gradient:'radial-gradient(circle at 20% 80%,#1a0533,#0a0014,#000)', pattern:'dots', patternColor:'#ffffff05', patternSize:20 },
+    header:{ bg:'#1a053340', text:'#e9d5ff', accent:'#d946ef', blur:true },
+    msgs:{ botBg:'#2d0a4e80', botText:'#f3e8ff', userBg:'#c026d3', userText:'#fff', r:18 },
+    input:{ bg:'#0a0014', border:'#9333ea40', btn:'#c026d3' },
+    font:'DM Sans', radius:22, thumb:'radial-gradient(circle at 20% 80%,#1a0533,#000)', accent:'#d946ef' },
+
+  { id:'matrix', name:'Matrix', cat:'Dark',
+    bg:{ type:'solid', color:'#0a0f0a', pattern:'grid', patternColor:'#00ff0008', patternSize:16 },
+    header:{ bg:'#001a00', text:'#00ff41', accent:'#00ff41', blur:false },
+    msgs:{ botBg:'#001a0080', botText:'#00ff41', userBg:'#003300', userText:'#00ff41', r:4 },
+    input:{ bg:'#0a0f0a', border:'#00ff4130', btn:'#00aa00' },
+    font:'Space Mono', radius:8, thumb:'linear-gradient(160deg,#0a0f0a,#001a00)', accent:'#00ff41' },
+
+  { id:'raven', name:'Raven', cat:'Dark',
+    bg:{ type:'gradient', gradient:'linear-gradient(145deg,#0d0d0d,#1a0a0a,#0d0d0d)', pattern:'none' },
+    header:{ bg:'#1a0a0a', text:'#ff6b6b', accent:'#ff4444', blur:false },
+    msgs:{ botBg:'#1a0a0a', botText:'#ffb3b3', userBg:'#cc0000', userText:'#fff', r:6 },
+    input:{ bg:'#0d0d0d', border:'#cc000030', btn:'#cc0000' },
+    font:'Space Mono', radius:12, thumb:'linear-gradient(145deg,#0d0d0d,#1a0a0a)', accent:'#ff4444' },
+
+  // ══ VIVID ══
+  { id:'sunset', name:'Sunset', cat:'Vivid',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#f97316,#ec4899,#8b5cf6)', pattern:'none' },
+    header:{ bg:'#00000045', text:'#fff', accent:'#fcd34d', blur:true },
+    msgs:{ botBg:'#92400e80', botText:'#fef3c7', userBg:'#dc2626', userText:'#fff', r:14 },
+    input:{ bg:'#1c0700', border:'#f9731640', btn:'#ea580c' },
+    font:'Space Mono', radius:20, thumb:'linear-gradient(135deg,#f97316,#ec4899,#8b5cf6)', accent:'#fcd34d' },
+
+  { id:'candy', name:'Candy', cat:'Vivid',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#f0abfc,#a78bfa,#67e8f9)', pattern:'none' },
+    header:{ bg:'#ffffff40', text:'#4c1d95', accent:'#7c3aed', blur:true },
+    msgs:{ botBg:'#ffffff60', botText:'#3b0764', userBg:'#9333ea', userText:'#fff', r:24 },
+    input:{ bg:'#faf5ff', border:'#c084fc', btn:'#a855f7' },
+    font:'DM Sans', radius:32, thumb:'linear-gradient(135deg,#f0abfc,#a78bfa,#67e8f9)', accent:'#7c3aed' },
+
+  { id:'ice', name:'Ice Blue', cat:'Vivid',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#0ea5e9,#38bdf8,#7dd3fc)', pattern:'dots', patternColor:'#ffffff20', patternSize:16 },
+    header:{ bg:'#ffffff25', text:'#fff', accent:'#bae6fd', blur:true },
+    msgs:{ botBg:'#ffffff30', botText:'#f0f9ff', userBg:'#0369a1', userText:'#fff', r:22 },
+    input:{ bg:'#0369a180', border:'#7dd3fc', btn:'#0284c7' },
+    font:'DM Sans', radius:28, thumb:'linear-gradient(160deg,#0ea5e9,#38bdf8)', accent:'#bae6fd' },
+
+  { id:'prism', name:'Prism', cat:'Vivid',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#667eea,#764ba2,#f093fb,#f5576c)', pattern:'none' },
+    header:{ bg:'#ffffff20', text:'#fff', accent:'#f0abfc', blur:true },
+    msgs:{ botBg:'#ffffff25', botText:'#fff', userBg:'#7c3aed', userText:'#fff', r:20 },
+    input:{ bg:'#00000030', border:'#ffffff30', btn:'#9333ea' },
+    font:'DM Sans', radius:26, thumb:'linear-gradient(135deg,#667eea,#764ba2,#f093fb)', accent:'#f0abfc' },
+
+  { id:'aurora_borealis', name:'Aurora', cat:'Vivid',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#00b4d8,#90e0ef,#0077b6,#48cae4)', pattern:'none' },
+    header:{ bg:'#00000030', text:'#fff', accent:'#90e0ef', blur:true },
+    msgs:{ botBg:'#0077b680', botText:'#e0f7ff', userBg:'#00b4d8', userText:'#fff', r:20 },
+    input:{ bg:'#023e5a', border:'#48cae440', btn:'#0096c7' },
+    font:'DM Sans', radius:24, thumb:'linear-gradient(160deg,#00b4d8,#0077b6)', accent:'#90e0ef' },
+
+  { id:'wildfire', name:'Wildfire', cat:'Vivid',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#ff0040,#ff6600,#ffcc00)', pattern:'none' },
+    header:{ bg:'#00000040', text:'#fff', accent:'#ffcc00', blur:true },
+    msgs:{ botBg:'#80000080', botText:'#ffe0e0', userBg:'#ff4400', userText:'#fff', r:12 },
+    input:{ bg:'#1a0000', border:'#ff440040', btn:'#ff4400' },
+    font:'Space Mono', radius:16, thumb:'linear-gradient(160deg,#ff0040,#ff6600,#ffcc00)', accent:'#ffcc00' },
+
+  // ══ LIGHT ══
+  { id:'glacier', name:'Glacier', cat:'Light',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#e0f2fe,#bae6fd,#7dd3fc)', pattern:'none' },
+    header:{ bg:'#ffffff50', text:'#0c4a6e', accent:'#0284c7', blur:true },
+    msgs:{ botBg:'#ffffff80', botText:'#075985', userBg:'#0284c7', userText:'#fff', r:18 },
+    input:{ bg:'#f0f9ff', border:'#bae6fd', btn:'#0369a1' },
+    font:'DM Sans', radius:28, thumb:'linear-gradient(160deg,#e0f2fe,#bae6fd,#7dd3fc)', accent:'#0284c7' },
+
+  { id:'sakura', name:'Sakura', cat:'Light',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#fdf2f8,#fce7f3,#fbcfe8)', pattern:'none' },
+    header:{ bg:'#fdf2f880', text:'#831843', accent:'#db2777', blur:true },
+    msgs:{ botBg:'#fce7f380', botText:'#9d174d', userBg:'#db2777', userText:'#fff', r:20 },
+    input:{ bg:'#fdf2f8', border:'#f9a8d4', btn:'#ec4899' },
+    font:'DM Sans', radius:28, thumb:'linear-gradient(135deg,#fdf2f8,#fce7f3,#fbcfe8)', accent:'#db2777' },
+
+  { id:'coral', name:'Coral', cat:'Light',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#fff1f2,#ffe4e6,#fecdd3)' },
+    header:{ bg:'#ffffff70', text:'#881337', accent:'#f43f5e', blur:true },
+    msgs:{ botBg:'#ffffff80', botText:'#9f1239', userBg:'#f43f5e', userText:'#fff', r:22 },
+    input:{ bg:'#fff1f2', border:'#fda4af', btn:'#e11d48' },
+    font:'DM Sans', radius:28, thumb:'linear-gradient(135deg,#fff1f2,#ffe4e6,#fecdd3)', accent:'#f43f5e' },
+
+  { id:'lemon', name:'Lemon', cat:'Light',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#fefce8,#fef9c3,#fde047)', pattern:'none' },
+    header:{ bg:'#ffffffa0', text:'#713f12', accent:'#ca8a04', blur:true },
+    msgs:{ botBg:'#ffffffaa', botText:'#78350f', userBg:'#d97706', userText:'#fff', r:18 },
+    input:{ bg:'#fefce8', border:'#fde047', btn:'#ca8a04' },
+    font:'DM Sans', radius:26, thumb:'linear-gradient(135deg,#fefce8,#fde047)', accent:'#ca8a04' },
+
+  { id:'pearl', name:'Pearl', cat:'Light',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#f8fafc,#f1f5f9,#e2e8f0)', pattern:'dots', patternColor:'#94a3b820', patternSize:18 },
+    header:{ bg:'#ffffffcc', text:'#1e293b', accent:'#6366f1', blur:true },
+    msgs:{ botBg:'#ffffffcc', botText:'#334155', userBg:'#6366f1', userText:'#fff', r:16 },
+    input:{ bg:'#f8fafc', border:'#cbd5e1', btn:'#6366f1' },
+    font:'DM Sans', radius:22, thumb:'linear-gradient(160deg,#f8fafc,#e2e8f0)', accent:'#6366f1' },
+
+  { id:'cotton', name:'Cotton', cat:'Light',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#fdf4ff,#fae8ff,#f3e8ff)', pattern:'none' },
+    header:{ bg:'#ffffff80', text:'#6b21a8', accent:'#9333ea', blur:true },
+    msgs:{ botBg:'#ffffff90', botText:'#581c87', userBg:'#9333ea', userText:'#fff', r:24 },
+    input:{ bg:'#fdf4ff', border:'#d8b4fe', btn:'#7c3aed' },
+    font:'DM Sans', radius:30, thumb:'linear-gradient(135deg,#fdf4ff,#f3e8ff)', accent:'#9333ea' },
+
+  // ══ WARM ══
+  { id:'terra', name:'Terra', cat:'Warm',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#78350f,#92400e,#b45309)', pattern:'none' },
+    header:{ bg:'#00000040', text:'#fef3c7', accent:'#fbbf24', blur:true },
+    msgs:{ botBg:'#451a0380', botText:'#fde68a', userBg:'#b45309', userText:'#fff', r:16 },
+    input:{ bg:'#1c0a00', border:'#78350f80', btn:'#d97706' },
+    font:'DM Sans', radius:20, thumb:'linear-gradient(160deg,#78350f,#92400e,#b45309)', accent:'#fbbf24' },
+
+  { id:'ember', name:'Ember', cat:'Warm',
+    bg:{ type:'gradient', gradient:'linear-gradient(145deg,#1a0500,#3d0f00,#6b1a00)', pattern:'dots', patternColor:'#ff660015', patternSize:14 },
+    header:{ bg:'#3d0f0060', text:'#fed7aa', accent:'#fb923c', blur:true },
+    msgs:{ botBg:'#3d0f0080', botText:'#ffedd5', userBg:'#ea580c', userText:'#fff', r:14 },
+    input:{ bg:'#1a0500', border:'#ea580c40', btn:'#ea580c' },
+    font:'DM Sans', radius:18, thumb:'linear-gradient(145deg,#1a0500,#6b1a00)', accent:'#fb923c' },
+
+  { id:'spice', name:'Spice', cat:'Warm',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#7c2d12,#9a3412,#c2410c,#ea580c)', pattern:'none' },
+    header:{ bg:'#00000040', text:'#fff7ed', accent:'#fbbf24', blur:true },
+    msgs:{ botBg:'#7c2d1280', botText:'#ffedd5', userBg:'#b45309', userText:'#fff', r:12 },
+    input:{ bg:'#431407', border:'#c2410c40', btn:'#c2410c' },
+    font:'Space Mono', radius:16, thumb:'linear-gradient(135deg,#7c2d12,#ea580c)', accent:'#fbbf24' },
+
+  { id:'honey', name:'Honey', cat:'Warm',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#fef3c7,#fde68a,#fbbf24)', pattern:'none' },
+    header:{ bg:'#ffffff70', text:'#78350f', accent:'#d97706', blur:true },
+    msgs:{ botBg:'#ffffffaa', botText:'#92400e', userBg:'#d97706', userText:'#fff', r:20 },
+    input:{ bg:'#fef9e7', border:'#fbbf24', btn:'#d97706' },
+    font:'DM Sans', radius:26, thumb:'linear-gradient(135deg,#fef3c7,#fbbf24)', accent:'#d97706' },
+
+  // ══ NATURE ══
+  { id:'aurora_green', name:'Aurora', cat:'Nature',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#134e5e,#71b280)', pattern:'none' },
+    header:{ bg:'#00000030', text:'#fff', accent:'#86efac', blur:true },
+    msgs:{ botBg:'#134e5e99', botText:'#d1fae5', userBg:'#16a34a', userText:'#fff', r:20 },
+    input:{ bg:'#0d3b2e', border:'#16a34a40', btn:'#22c55e' },
+    font:'DM Sans', radius:24, thumb:'linear-gradient(135deg,#134e5e,#71b280)', accent:'#86efac' },
+
+  { id:'mint', name:'Mint', cat:'Nature',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#ecfdf5,#d1fae5,#a7f3d0)', pattern:'none' },
+    header:{ bg:'#ffffff60', text:'#064e3b', accent:'#059669', blur:true },
+    msgs:{ botBg:'#ffffff70', botText:'#065f46', userBg:'#059669', userText:'#fff', r:20 },
+    input:{ bg:'#ecfdf5', border:'#a7f3d0', btn:'#10b981' },
+    font:'DM Sans', radius:28, thumb:'linear-gradient(135deg,#ecfdf5,#d1fae5)', accent:'#059669' },
+
+  { id:'forest', name:'Forest', cat:'Nature',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#052e16,#14532d,#166534)', pattern:'dots', patternColor:'#4ade8020', patternSize:14 },
+    header:{ bg:'#052e1680', text:'#bbf7d0', accent:'#4ade80', blur:true },
+    msgs:{ botBg:'#14532d80', botText:'#dcfce7', userBg:'#16a34a', userText:'#fff', r:16 },
+    input:{ bg:'#052e16', border:'#16a34a40', btn:'#15803d' },
+    font:'DM Sans', radius:22, thumb:'linear-gradient(160deg,#052e16,#14532d,#166534)', accent:'#4ade80' },
+
+  { id:'ocean', name:'Ocean', cat:'Nature',
+    bg:{ type:'gradient', gradient:'linear-gradient(180deg,#0c1445,#1e3a5f,#0891b2)', pattern:'dots', patternColor:'#ffffff10', patternSize:18 },
+    header:{ bg:'#0c1445aa', text:'#bae6fd', accent:'#38bdf8', blur:true },
+    msgs:{ botBg:'#1e3a5f80', botText:'#e0f2fe', userBg:'#0891b2', userText:'#fff', r:18 },
+    input:{ bg:'#0c1445', border:'#0891b250', btn:'#0284c7' },
+    font:'DM Sans', radius:24, thumb:'linear-gradient(180deg,#0c1445,#1e3a5f,#0891b2)', accent:'#38bdf8' },
+
+  { id:'bamboo', name:'Bamboo', cat:'Nature',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#1a2e1a,#2d4a1e,#3d6b2a)', pattern:'lines', patternColor:'#86efac10', patternSize:10 },
+    header:{ bg:'#1a2e1a90', text:'#d9f99d', accent:'#84cc16', blur:true },
+    msgs:{ botBg:'#2d4a1e80', botText:'#ecfccb', userBg:'#65a30d', userText:'#fff', r:14 },
+    input:{ bg:'#1a2e1a', border:'#84cc1640', btn:'#65a30d' },
+    font:'DM Sans', radius:16, thumb:'linear-gradient(160deg,#1a2e1a,#3d6b2a)', accent:'#84cc16' },
+
+  { id:'lagoon', name:'Lagoon', cat:'Nature',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#0d9488,#0891b2,#0e7490)', pattern:'none' },
+    header:{ bg:'#00000030', text:'#ccfbf1', accent:'#2dd4bf', blur:true },
+    msgs:{ botBg:'#0d948880', botText:'#f0fdfa', userBg:'#0f766e', userText:'#fff', r:20 },
+    input:{ bg:'#042f2e', border:'#0d948840', btn:'#0d9488' },
+    font:'DM Sans', radius:24, thumb:'linear-gradient(135deg,#0d9488,#0891b2)', accent:'#2dd4bf' },
+
+  // ══ CYBER / SCI-FI ══
+  { id:'neon', name:'Neon', cat:'Cyber',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#020617,#0f172a)', pattern:'none', overlayColor:'#00ff8812', overlayOn:true },
+    header:{ bg:'#00ff8815', text:'#00ff88', accent:'#00ff88', blur:true },
+    msgs:{ botBg:'#00ff8810', botText:'#86efac', userBg:'#00ff88', userText:'#000', r:8 },
+    input:{ bg:'#020617', border:'#00ff8840', btn:'#00ff88' },
+    font:'Space Mono', radius:12, thumb:'linear-gradient(135deg,#020617,#0a2a1a)', accent:'#00ff88' },
+
+  { id:'cyberpunk', name:'Cyberpunk', cat:'Cyber',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#0d0221,#1a0533)', pattern:'grid', patternColor:'#f000ff15', patternSize:24 },
+    header:{ bg:'#f000ff15', text:'#f000ff', accent:'#00ffff', blur:true },
+    msgs:{ botBg:'#f000ff10', botText:'#f5d0fe', userBg:'#7e22ce', userText:'#f000ff', r:6 },
+    input:{ bg:'#0d0221', border:'#f000ff40', btn:'#c026d3' },
+    font:'Space Mono', radius:8, thumb:'linear-gradient(135deg,#0d0221,#1a0533)', accent:'#f000ff' },
+
+  { id:'holo', name:'Holo', cat:'Cyber',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#000428,#004e92,#000428)', pattern:'dots', patternColor:'#60a5fa12', patternSize:20 },
+    header:{ bg:'#004e9240', text:'#93c5fd', accent:'#60a5fa', blur:true },
+    msgs:{ botBg:'#004e9230', botText:'#dbeafe', userBg:'#1d4ed8', userText:'#fff', r:14 },
+    input:{ bg:'#000428', border:'#3b82f640', btn:'#2563eb' },
+    font:'Space Mono', radius:16, thumb:'linear-gradient(135deg,#000428,#004e92)', accent:'#60a5fa' },
+
+  { id:'plasma', name:'Plasma', cat:'Cyber',
+    bg:{ type:'gradient', gradient:'radial-gradient(ellipse at 50% 0%,#4c0080,#000,#001a4c)', pattern:'dots', patternColor:'#ff00ff08', patternSize:18 },
+    header:{ bg:'#4c008030', text:'#f5d0fe', accent:'#e879f9', blur:true },
+    msgs:{ botBg:'#4c008030', botText:'#fae8ff', userBg:'#9333ea', userText:'#fff', r:16 },
+    input:{ bg:'#000', border:'#9333ea40', btn:'#a855f7' },
+    font:'Space Mono', radius:20, thumb:'radial-gradient(ellipse at top,#4c0080,#000)', accent:'#e879f9' },
+
+  { id:'synth', name:'Synthwave', cat:'Cyber',
+    bg:{ type:'gradient', gradient:'linear-gradient(180deg,#0a0014,#1a003a,#2d0060)', pattern:'lines', patternColor:'#ff006630', patternSize:14 },
+    header:{ bg:'#ff006615', text:'#ff66cc', accent:'#ff66cc', blur:true },
+    msgs:{ botBg:'#1a003a80', botText:'#ffccf9', userBg:'#cc0066', userText:'#fff', r:10 },
+    input:{ bg:'#0a0014', border:'#ff006640', btn:'#cc0066' },
+    font:'Space Mono', radius:14, thumb:'linear-gradient(180deg,#0a0014,#2d0060)', accent:'#ff66cc' },
+
+  // ══ PREMIUM ══
+  { id:'royal', name:'Royal', cat:'Premium',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#1e1b4b,#312e81,#1e40af)', pattern:'none' },
+    header:{ bg:'#ffffff10', text:'#c7d2fe', accent:'#fbbf24', blur:true },
+    msgs:{ botBg:'#1e3a8a60', botText:'#dbeafe', userBg:'#1d4ed8', userText:'#fff', r:16 },
+    input:{ bg:'#1e1b4b', border:'#3730a360', btn:'#2563eb' },
+    font:'DM Sans', radius:24, thumb:'linear-gradient(160deg,#1e1b4b,#312e81,#1e40af)', accent:'#fbbf24' },
+
+  { id:'obsidian_gold', name:'Obsidian Gold', cat:'Premium',
+    bg:{ type:'gradient', gradient:'linear-gradient(145deg,#0a0a0a,#1a1400,#0a0a0a)', pattern:'dots', patternColor:'#b4540010', patternSize:20 },
+    header:{ bg:'#1a140090', text:'#fbbf24', accent:'#f59e0b', blur:false },
+    msgs:{ botBg:'#1a140080', botText:'#fef3c7', userBg:'#b45309', userText:'#fff', r:12 },
+    input:{ bg:'#0a0a0a', border:'#b4540040', btn:'#b45309' },
+    font:'Space Mono', radius:16, thumb:'linear-gradient(145deg,#0a0a0a,#1a1400)', accent:'#f59e0b' },
+
+  { id:'crimson', name:'Crimson', cat:'Premium',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#1a0005,#3b0010,#5b001a)', pattern:'dots', patternColor:'#ff000010', patternSize:16 },
+    header:{ bg:'#3b001040', text:'#fecdd3', accent:'#f43f5e', blur:true },
+    msgs:{ botBg:'#3b001060', botText:'#ffe4e6', userBg:'#be123c', userText:'#fff', r:14 },
+    input:{ bg:'#1a0005', border:'#f43f5e40', btn:'#be123c' },
+    font:'DM Sans', radius:20, thumb:'linear-gradient(160deg,#1a0005,#5b001a)', accent:'#f43f5e' },
+
+  { id:'platinum', name:'Platinum', cat:'Premium',
+    bg:{ type:'gradient', gradient:'linear-gradient(145deg,#1c1c1c,#2a2a2a,#1c1c1c)', pattern:'dots', patternColor:'#ffffff06', patternSize:22 },
+    header:{ bg:'#2a2a2a', text:'#e2e8f0', accent:'#94a3b8', blur:false },
+    msgs:{ botBg:'#333333', botText:'#f1f5f9', userBg:'#475569', userText:'#fff', r:12 },
+    input:{ bg:'#1c1c1c', border:'#475569', btn:'#64748b' },
+    font:'DM Sans', radius:18, thumb:'linear-gradient(145deg,#1c1c1c,#2a2a2a)', accent:'#94a3b8' },
+
+  // ══ MINIMAL ══
+  { id:'ghost', name:'Ghost', cat:'Minimal',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#fafafa,#f5f5f5,#eeeeee)', pattern:'none' },
+    header:{ bg:'#ffffff90', text:'#1a1a1a', accent:'#6366f1', blur:true },
+    msgs:{ botBg:'#ffffffcc', botText:'#1a1a1a', userBg:'#1a1a1a', userText:'#fff', r:14 },
+    input:{ bg:'#fafafa', border:'#e5e5e5', btn:'#1a1a1a' },
+    font:'DM Sans', radius:20, thumb:'linear-gradient(135deg,#fafafa,#eeeeee)', accent:'#6366f1' },
+
+  { id:'mono', name:'Mono', cat:'Minimal',
+    bg:{ type:'solid', color:'#f9fafb', pattern:'none' },
+    header:{ bg:'#f3f4f6', text:'#111827', accent:'#374151', blur:false },
+    msgs:{ botBg:'#e5e7eb', botText:'#111827', userBg:'#111827', userText:'#f9fafb', r:8 },
+    input:{ bg:'#f9fafb', border:'#d1d5db', btn:'#374151' },
+    font:'Space Mono', radius:10, thumb:'linear-gradient(135deg,#f9fafb,#e5e7eb)', accent:'#374151' },
+
+  { id:'paper', name:'Paper', cat:'Minimal',
+    bg:{ type:'gradient', gradient:'linear-gradient(135deg,#faf7f2,#f5ede0,#ede0cc)', pattern:'none' },
+    header:{ bg:'#faf7f280', text:'#3d2b1f', accent:'#8b5e3c', blur:true },
+    msgs:{ botBg:'#ffffffaa', botText:'#3d2b1f', userBg:'#8b5e3c', userText:'#fff', r:12 },
+    input:{ bg:'#faf7f2', border:'#d4b89680', btn:'#8b5e3c' },
+    font:'DM Sans', radius:18, thumb:'linear-gradient(135deg,#faf7f2,#ede0cc)', accent:'#8b5e3c' },
+
+  { id:'ink', name:'Ink', cat:'Minimal',
+    bg:{ type:'gradient', gradient:'linear-gradient(160deg,#0f0f0f,#1a1a1a)', pattern:'none' },
+    header:{ bg:'#1a1a1a', text:'#e5e5e5', accent:'#ffffff', blur:false },
+    msgs:{ botBg:'#262626', botText:'#e5e5e5', userBg:'#404040', userText:'#ffffff', r:8 },
+    input:{ bg:'#0f0f0f', border:'#333333', btn:'#525252' },
+    font:'Space Mono', radius:12, thumb:'linear-gradient(160deg,#0f0f0f,#1a1a1a)', accent:'#ffffff' },
+]
+
+let studio = {
+    mode: 'bg',
+    leftTab: 'templates',
+    selTemplate: null,
+    filterCat: 'All',
+    searchQ: '',
+    history: [],
+    bg: { type:'gradient', gradient:'linear-gradient(160deg,#0f0c29,#302b63,#24243e)', color:'#1e1b4b',
+          imageUrl:null, pattern:'none', patternColor:'#ffffff15', patternSize:14,
+          opacity:1, overlayOn:false, overlayColor:'#000000' },
+    header: { bg:'#ffffff08', text:'#fff', accent:'#a78bfa', blur:true },
+    msgs: { botBg:'#1e1b4b', botText:'#e0e7ff', userBg:'#7c3aed', userText:'#fff', r:16 },
+    input: { bg:'#0f0c29', border:'#4c1d9560', btn:'#7c3aed' },
+    font: 'DM Sans',
+    fontSize: 14,
+    lineHeight: 1.5,
+    letterSpacing: 0,
+    radius: 28,
+    shadow: 'md',
+    glassBg: false,
+    glassBlur: 8,
+    animStyle: 'slide',
+    avatarShape: 'rounded',
+    avatarColor: '#7c3aed',
+    avatarIcon: 'bot',
+    showAvatar: true,
+    showTimestamps: false,
+    showStatus: true,
+    msgSpacing: 16,
+    headerHeight: 72,
+    inputRadius: 16,
+};
+
+// ── STUDIO OPEN / CLOSE ──
+function openStudio() { /* no-op in standalone — already open */ }
+function closeStudio() { window.location.href = '/dashboard'; }
+
+// ── APPLY TEMPLATE ──
+function applyStudioTemplate(t) {
+    pushStudioHistory();
+    studio.selTemplate = t.id;
+    studio.bg = { ...studio.bg, ...t.bg };
+    studio.header = { ...t.header };
+    studio.msgs = { ...t.msgs };
+    studio.input = { ...t.input };
+    studio.font = t.font;
+    studio.radius = t.radius;
+    // Apply any template-specific extras
+    if(t.fontSize)      studio.fontSize      = t.fontSize;
+    if(t.shadow)        studio.shadow        = t.shadow;
+    if(t.animStyle)     studio.animStyle     = t.animStyle;
+    if(t.glassBg !== undefined) studio.glassBg = t.glassBg;
+    document.getElementById('studio-tmpl-badge').textContent = t.name;
+    // Update avatar color to match accent
+    if(!studio._avatarCustomized) studio.avatarColor = t.header.accent || studio.avatarColor;
+    renderStudioPreview();
+    renderStudioLeft();
+    renderStudioRight();
+}
+
+// ── RENDER PREVIEW ──
+function renderStudioPreview() {
+    const { bg, header, msgs, input, font, radius } = studio;
+    const preview = document.getElementById('studio-preview');
+    preview.style.borderRadius = radius + 'px';
+    const FONT_FAMILY_MAP = {
+        'DM Sans':           "'DM Sans',sans-serif",
+        'Space Mono':        "'Space Mono',monospace",
+        'Inter':             "'Inter',sans-serif",
+        'Syne':              "'Syne',sans-serif",
+        'Fira Code':         "'Fira Code',monospace",
+        'Nunito':            "'Nunito',sans-serif",
+        'Playfair Display':  "'Playfair Display',serif",
+        'JetBrains Mono':    "'JetBrains Mono',monospace",
+        'Plus Jakarta Sans': "'Plus Jakarta Sans',sans-serif",
+    };
+    preview.style.fontFamily = FONT_FAMILY_MAP[font] || "'DM Sans',sans-serif";
+
+    // BG
+    const bgEl = document.getElementById('sp-bg');
+    let bgStyle = '';
+    if(bg.type === 'solid')    bgStyle = `background:${bg.color}`;
+    else if(bg.type === 'gradient') bgStyle = `background:${bg.gradient}`;
+    else if(bg.type === 'image' && bg.imageUrl) bgStyle = `background:url('${bg.imageUrl}') center/cover no-repeat`;
+    else bgStyle = `background:${bg.gradient || bg.color}`;
+    bgEl.style.cssText = bgStyle + `;opacity:${bg.opacity};transition:all .4s;`;
+
+    // Pattern
+    const patEl = document.getElementById('sp-pattern');
+    if(bg.pattern && bg.pattern !== 'none') {
+        const pc = bg.patternColor || '#ffffff15';
+        const ps = (bg.patternSize||14)+'px';
+        const pats = {
+            dots: `radial-gradient(circle,${pc} 1px,transparent 1px)`,
+            lines: `repeating-linear-gradient(45deg,${pc} 0,${pc} 1px,transparent 0,transparent 50%)`,
+            grid: `linear-gradient(${pc} 1px,transparent 1px),linear-gradient(90deg,${pc} 1px,transparent 1px)`,
+        };
+        patEl.style.cssText = `background:${pats[bg.pattern]||''};background-size:${ps} ${ps};position:absolute;inset:0;z-index:1;pointer-events:none;`;
+    } else { patEl.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none;'; }
+
+    // Overlay
+    const ovEl = document.getElementById('sp-overlay');
+    ovEl.style.cssText = `position:absolute;inset:0;z-index:2;pointer-events:none;background:${bg.overlayOn ? bg.overlayColor : 'transparent'};transition:background .3s;`;
+
+    // Header
+    const hEl = document.getElementById('sp-header');
+    const hH  = studio.headerHeight || 62;
+    hEl.style.cssText = `background:${header.bg};${header.blur?'backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);':''};border-bottom:1px solid ${header.accent}30;height:${hH}px;display:flex;align-items:center;gap:10px;padding:0 16px;flex-shrink:0;transition:all .3s;`;
+    document.getElementById('sp-icon').style.background = header.accent;
+    document.getElementById('sp-botname').style.color = header.text;
+    document.getElementById('sp-status').style.color = header.accent;
+
+    // Messages
+    document.querySelectorAll('#studio-preview .sp-msg.bot').forEach(m => {
+        m.style.background = studio.glassBg ? 'rgba(255,255,255,0.12)' : msgs.botBg;
+        m.style.backdropFilter = studio.glassBg ? `blur(${studio.glassBlur||8}px)` : 'none';
+        m.style.color = msgs.botText;
+        m.style.borderRadius = `${msgs.r}px ${msgs.r}px ${msgs.r}px 3px`;
+        m.style.fontSize = (studio.fontSize||14)+'px';
+        m.style.letterSpacing = (studio.letterSpacing||0)+'px';
+        m.style.lineHeight = (studio.lineHeight||1.5);
+        m.style.border = studio.glassBg ? '1px solid rgba(255,255,255,0.15)' : 'none';
+    });
+    document.querySelectorAll('#studio-preview .sp-msg.user').forEach(m => {
+        m.style.background = msgs.userBg;
+        m.style.color = msgs.userText;
+        m.style.borderRadius = `${msgs.r}px ${msgs.r}px 3px ${msgs.r}px`;
+        m.style.fontSize = (studio.fontSize||14)+'px';
+    });
+    // message spacing
+    const msgArea = document.getElementById('sp-msgs');
+    if(msgArea) msgArea.style.gap = (studio.msgSpacing||16)+'px';
+
+    // Input
+    const ib = document.getElementById('sp-input-bar');
+    const ibR = (studio.inputRadius||16)+'px';
+    ib.style.cssText = `background:${input.bg};border:1px solid ${input.border};border-radius:${ibR};display:flex;align-items:center;padding:7px 12px;gap:8px;transition:all .3s;`;
+    document.getElementById('sp-send-btn').style.background = input.btn;
+    document.getElementById('sp-send-btn').style.borderRadius = Math.max(0,(studio.inputRadius||16)-6)+'px';
+
+    // Avatar in preview
+    const iconEl = document.getElementById('sp-icon');
+    if(iconEl) {
+        const shapes = { circle:'50%', rounded:'30%', square:'6px' };
+        iconEl.style.background = studio.avatarColor || header.accent;
+        iconEl.style.borderRadius = shapes[studio.avatarShape||'rounded'] || '30%';
+        iconEl.style.display = studio.showAvatar!==false ? 'flex' : 'none';
+    }
+    // Status dot visibility
+    const statusEl = document.getElementById('sp-status');
+    if(statusEl) statusEl.style.display = studio.showStatus!==false ? '' : 'none';
+
+    // Also update the real live preview widget on the dashboard
+    applyLivePreviewStyles();
+}
+
+// ── STUDIO LEFT PANEL ──
+function renderStudioLeft() {
+    const body = document.getElementById('studio-left-body');
+    if(studio.leftTab === 'templates') {
+        const cats = ['All', ...new Set(TEMPLATES.map(t=>t.cat))];
+        const activeCat = studio.filterCat || 'All';
+        const filtered = activeCat === 'All' ? TEMPLATES : TEMPLATES.filter(t=>t.cat===activeCat);
+        body.innerHTML = `
+        <div style="margin-bottom:10px;">
+            <div style="position:relative;">
+                <input id="tmpl-search" placeholder="Search templates…" oninput="studioSearchTemplates(this.value)"
+                    value="${studio.searchQ||''}"
+                    id="tmpl-search" style="width:100%;padding:7px 10px 7px 30px;border-radius:8px;font-size:11px;outline:none;font-family:var(--font);">
+                <svg style="position:absolute;left:9px;top:50%;transform:translateY(-50%);color:#52525b;" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/></svg>
+            </div>
+        </div>
+        <div style="display:flex;gap:4px;flex-wrap:wrap;margin-bottom:10px;">
+            ${cats.map(c=>`
+            <button onclick="studioFilterCat('${c}')" style="padding:3px 9px;border-radius:99px;font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;cursor:pointer;transition:.15s;border:1px solid ${activeCat===c?V.accent:V.border};background:${activeCat===c?V.accent+'15':'transparent'};color:${activeCat===c?V.accent2:V.muted};">${c}</button>`).join('')}
+        </div>
+        <div style="font-size:9px;color:var(--border2);font-weight:700;text-transform:uppercase;letter-spacing:.1em;margin-bottom:8px;">${filtered.length} templates</div>
+        <div class="tmpl-grid" id="tmpl-grid-container">
+            ${renderTemplateThumbs(filtered)}
+        </div>`;
+    } else {
+        const layers = [
+            { icon:'️', name:'Background', desc: studio.bg.type },
+            { icon:'', name:'Pattern Overlay', desc: studio.bg.pattern||'none' },
+            { icon:'◼', name:'Dark Overlay', desc: studio.bg.overlayOn?'on':'off' },
+            { icon:'▬', name:'Header', desc: studio.header.blur?'blur':'solid' },
+            { icon:'◉', name:'Messages', desc: `r=${studio.msgs.r}px` },
+            { icon:'⌘', name:'Input Bar', desc: 'bottom' },
+        ];
+        body.innerHTML = `
+        <div style="font-size:9px;color:#52525b;font-weight:800;text-transform:uppercase;letter-spacing:.1em;margin-bottom:10px;">Layer Stack</div>
+        ${layers.map((l,i)=>`
+        <div style="display:flex;align-items:center;gap:9px;padding:8px 10px;border-radius:8px;background:var(--input-bg);border:1px solid var(--border);margin-bottom:5px;cursor:default;">
+            <span style="width:16px;font-size:12px;text-align:center;flex-shrink:0;">${l.icon}</span>
+            <div style="flex:1;min-width:0;">
+                <div style="font-size:11px;color:#a1a1aa;font-weight:600;">${l.name}</div>
+                <div style="font-size:9px;color:#52525b;text-transform:uppercase;letter-spacing:.05em;">${l.desc}</div>
+            </div>
+            <div style="width:6px;height:6px;border-radius:50%;background:${['#6366f1','#a78bfa','#52525b','#38bdf8','#4ade80','#facc15'][i]};flex-shrink:0;"></div>
+        </div>`).join('')}`;
+    }
+}
+
+function renderTemplateThumbs(list) {
+    const q = (studio.searchQ||'').toLowerCase();
+    const visible = q ? list.filter(t=>t.name.toLowerCase().includes(q)||t.cat.toLowerCase().includes(q)) : list;
+    if(!visible.length) return `<div style="grid-column:span 2;text-align:center;padding:20px 0;font-size:11px;color:#52525b;">No templates found</div>`;
+    return visible.map(t=>`
+    <div class="tmpl-card ${studio.selTemplate===t.id?'sel':''}" onclick="applyStudioTemplate(TEMPLATES.find(x=>x.id==='${t.id}'))" title="${t.name}">
+        <div style="width:100%;height:100%;background:${t.thumb};position:relative;overflow:hidden;">
+            <!-- mini chatbot preview -->
+            <div style="position:absolute;top:6px;left:5px;right:5px;height:12px;background:${t.header.bg};border-radius:4px;display:flex;align-items:center;gap:3px;padding:0 4px;">
+                <div style="width:7px;height:7px;border-radius:2px;background:${t.header.accent};flex-shrink:0;"></div>
+                <div style="height:3px;width:30px;background:${t.header.text};opacity:.5;border-radius:99px;"></div>
+            </div>
+            <div style="position:absolute;top:24px;left:5px;right:14px;height:7px;background:${t.msgs.botBg};border-radius:3px 3px 3px 1px;opacity:.9;"></div>
+            <div style="position:absolute;top:35px;left:14px;right:5px;height:7px;background:${t.msgs.userBg};border-radius:3px 3px 1px 3px;opacity:.9;"></div>
+            <div style="position:absolute;top:46px;left:5px;right:20px;height:7px;background:${t.msgs.botBg};border-radius:3px 3px 3px 1px;opacity:.9;"></div>
+            <div style="position:absolute;bottom:6px;left:5px;right:5px;height:10px;background:${t.input.bg};border-radius:3px;border:1px solid ${t.input.border};display:flex;align-items:center;justify-content:flex-end;padding:0 3px;">
+                <div style="width:7px;height:7px;border-radius:2px;background:${t.input.btn};"></div>
+            </div>
+        </div>
+        <div class="tmpl-label">${t.name}</div>
+        ${studio.selTemplate===t.id?`<div style="position:absolute;top:5px;right:5px;width:14px;height:14px;background:#a78bfa;border-radius:50%;display:flex;align-items:center;justify-content:center;"><svg width="8" height="8" fill="white" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></svg></div>`:''}
+    </div>`).join('');
+}
+
+function studioFilterCat(cat) {
+    studio.filterCat = cat;
+    renderStudioLeft();
+}
+
+function studioSearchTemplates(q) {
+    studio.searchQ = q;
+    const container = document.getElementById('tmpl-grid-container');
+    if(container) {
+        const activeCat = studio.filterCat || 'All';
+        const filtered = activeCat === 'All' ? TEMPLATES : TEMPLATES.filter(t=>t.cat===activeCat);
+        container.innerHTML = renderTemplateThumbs(filtered);
+    }
+}
+
+function switchStudioLeftTab(tab) {
+    studio.leftTab = tab;
+    document.getElementById('sptab-templates').classList.toggle('active', tab==='templates');
+    document.getElementById('sptab-layers').classList.toggle('active', tab==='layers');
+    renderStudioLeft();
+}
+
+// ── STUDIO RIGHT PANEL ──
+function renderStudioRight() {
+    const el = document.getElementById('studio-right');
+    if(studio.mode === 'bg')          el.innerHTML = buildBgPanel();
+    else if(studio.mode === 'colors') el.innerHTML = buildColorsPanel();
+    else if(studio.mode === 'layout') el.innerHTML = buildLayoutPanel();
+    else if(studio.mode === 'typo')   el.innerHTML = buildTypoPanel();
+    else if(studio.mode === 'effects')el.innerHTML = buildEffectsPanel();
+    else if(studio.mode === 'avatar') el.innerHTML = buildAvatarPanel();
+    else if(studio.mode === 'ai')     el.innerHTML = buildAIPanel();
+    el.querySelectorAll('input[type=range]').forEach(r => r.addEventListener('input', onRangeInput));
+}
+
+// ── BG PANEL ──
+function buildBgPanel() {
+    const bg = studio.bg;
+    return `
+    <div>
+        <div class="prop-title">Background Type</div>
+        <div class="bg-type-grid">
+            ${['solid','gradient','image','pattern'].map(t=>`
+            <button class="bg-type-btn ${bg.type===t?'on':''}" onclick="sBgType('${t}')">${t.charAt(0).toUpperCase()+t.slice(1)}</button>`).join('')}
+        </div>
+    </div>
+
+    ${bg.type==='solid'?`
+    <div>
+        <div class="prop-title">Color</div>
+        <div class="sw-row">
+            ${['#09090b','#1e1b4b','#134e5e','#14532d','#7c2d12','#3b0764','#831843','#0c4a6e','#1a1a2e'].map(c=>`
+            <div class="sw ${bg.color===c?'on':''}" style="background:${c}" onclick="sBgColor('${c}')"></div>`).join('')}
+            <div class="sw" style="background:linear-gradient(135deg,#ff0080,#00ffff)" title="Custom">
+                <input type="color" value="${bg.color}" oninput="sBgColor(this.value)">
+            </div>
+        </div>
+    </div>`:''}
+
+    ${bg.type==='gradient'?`
+    <div>
+        <div class="prop-title">Gradient Presets</div>
+        <div class="grad-grid">
+            ${GRADIENTS.map(g=>`
+            <div class="grad-swatch ${bg.gradient===g?'on':''}" style="background:${g}" onclick="sBgGrad('${g}')"></div>`).join('')}
+        </div>
+    </div>`:''}
+
+    ${bg.type==='image'?`
+    <div>
+        <div class="prop-title">Upload / Quick Pick</div>
+        <div class="img-drop">
+            <input type="file" accept="image/*" onchange="handleBgImg(event)">
+            <div style="font-size:11px;color:#52525b;">Click to upload</div>
+        </div>
+        <div class="quick-imgs" style="margin-top:8px;">
+            ${QUICK_BG_IMAGES.map(q=>`
+            <div class="quick-img-btn ${bg.imageUrl===q.url?'on':''}"
+                style="background-image:url('${q.url}')"
+                onclick="sBgImg('${q.url}')">
+            </div>`).join('')}
+        </div>
+    </div>`:''}
+
+    ${bg.type==='pattern'?`
+    <div>
+        <div class="prop-title">Pattern Style</div>
+        <div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px;">
+            ${['dots','lines','grid'].map(p=>`
+            <button class="pat-btn ${bg.pattern===p?'on':''}" onclick="sBgPattern('${p}')">${p}</button>`).join('')}
+        </div>
+        <div class="prop-row">
+            <span class="prop-lbl">Base Color</span>
+            <input type="color" value="${bg.color||'#09090b'}" oninput="sBgColor(this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;">
+        </div>
+        <div class="prop-row">
+            <span class="prop-lbl">Pattern Tint</span>
+            <input type="color" value="${bg.patternColor?.slice(0,7)||'#3f3f46'}" oninput="sBgPatternColor(this.value+'25')" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;">
+        </div>
+        <div class="prop-lbl" style="margin-bottom:4px;">Pattern Size</div>
+        <input class="rng" type="range" min="8" max="40" value="${bg.patternSize||14}" data-prop="patternSize">
+    </div>`:''}
+
+    <div>
+        <div class="prop-title" style="justify-content:space-between;display:flex;align-items:center;">
+            Overlay
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" ${bg.overlayOn?'checked':''} onchange="sBgOverlay(this.checked)" style="accent-color:#6366f1;width:14px;height:14px;">
+                <span class="prop-lbl">On</span>
+            </label>
+        </div>
+        ${bg.overlayOn?`<input type="color" value="${bg.overlayColor?.slice(0,7)||'#000000'}" oninput="sBgOverlayColor(this.value)" style="width:100%;height:30px;border-radius:7px;border:1px solid #3f3f46;cursor:pointer;">`:``}
+    </div>
+
+    <div>
+        <div class="prop-title">Opacity — <span style="color:#a5b4fc;">${Math.round((bg.opacity||1)*100)}%</span></div>
+        <input class="rng" type="range" min="20" max="100" value="${Math.round((bg.opacity||1)*100)}" data-prop="bgOpacity">
+    </div>`;
+}
+
+// ── COLORS PANEL ──
+function buildColorsPanel() {
+    const { header, msgs, input } = studio;
+    return `
+    <div>
+        <div class="prop-title">Header</div>
+        <div class="prop-row"><span class="prop-lbl">Text</span>
+            <input type="color" value="${header.text}" oninput="sHeader('text',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+        <div class="prop-row"><span class="prop-lbl">Accent / Icon</span>
+            <input type="color" value="${header.accent}" oninput="sHeader('accent',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+        <div class="prop-row"><span class="prop-lbl">BG Tint</span>
+            <input type="color" value="${header.bg.slice(0,7)||'#000000'}" oninput="sHeader('bg',this.value+'40')" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+        <div class="prop-row"><span class="prop-lbl">Blur Glass</span>
+            <input type="checkbox" ${header.blur?'checked':''} onchange="sHeader('blur',this.checked)" style="accent-color:#6366f1;width:14px;height:14px;"></div>
+    </div>
+    <div>
+        <div class="prop-title">Bot Messages</div>
+        <div class="prop-row"><span class="prop-lbl">Bubble</span>
+            <input type="color" value="${msgs.botBg.slice(0,7)}" oninput="sMsgs('botBg',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+        <div class="prop-row"><span class="prop-lbl">Text</span>
+            <input type="color" value="${msgs.botText}" oninput="sMsgs('botText',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+    </div>
+    <div>
+        <div class="prop-title">User Messages</div>
+        <div class="prop-row"><span class="prop-lbl">Bubble</span>
+            <input type="color" value="${msgs.userBg.slice(0,7)}" oninput="sMsgs('userBg',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+        <div class="prop-row"><span class="prop-lbl">Text</span>
+            <input type="color" value="${msgs.userText}" oninput="sMsgs('userText',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+    </div>
+    <div>
+        <div class="prop-title">Bubble Radius — <span style="color:#a5b4fc;">${msgs.r}px</span></div>
+        <input class="rng" type="range" min="0" max="28" value="${msgs.r}" data-prop="msgRadius">
+    </div>
+    <div>
+        <div class="prop-title">Input Bar</div>
+        <div class="prop-row"><span class="prop-lbl">Background</span>
+            <input type="color" value="${input.bg.slice(0,7)}" oninput="sInput('bg',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+        <div class="prop-row"><span class="prop-lbl">Send Button</span>
+            <input type="color" value="${input.btn.slice(0,7)}" oninput="sInput('btn',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+        <div class="prop-row"><span class="prop-lbl">Border</span>
+            <input type="color" value="${input.border.slice(0,7)}" oninput="sInput('border',this.value)" style="width:38px;height:26px;border-radius:6px;border:1px solid #3f3f46;"></div>
+    </div>`;
+}
+
+// ── TYPOGRAPHY PANEL ──
+function buildTypoPanel() {
+    const FONTS = [
+        { name:'Plus Jakarta Sans', label:'Plus Jakarta Sans', css:"'Plus Jakarta Sans',sans-serif" },
+        { name:'DM Sans', label:'DM Sans', css:"'DM Sans',sans-serif" },
+        { name:'Space Mono', label:'Space Mono', css:"'Space Mono',monospace" },
+        { name:'Inter', label:'Inter', css:"'Inter',sans-serif" },
+        { name:'Syne', label:'Syne', css:"'Syne',sans-serif" },
+        { name:'Fira Code', label:'Fira Code', css:"'Fira Code',monospace" },
+        { name:'Nunito', label:'Nunito', css:"'Nunito',sans-serif" },
+        { name:'Playfair Display', label:'Playfair', css:"'Playfair Display',serif" },
+        { name:'JetBrains Mono', label:'JetBrains', css:"'JetBrains Mono',monospace" },
+    ];
+    return `
+    <div>
+        <div class="prop-title">Font Family</div>
+        <div style="display:flex;flex-direction:column;gap:5px;">
+        ${FONTS.map(f=>`
+        <button onclick="sFont('${f.name}')" style="padding:8px 12px;border-radius:8px;background:${studio.font===f.name?V.accent:V.input};border:1px solid ${studio.font===f.name?V.accent:V.border2};color:${studio.font===f.name?'#fff':V.text2};font-size:13px;font-family:${f.css};cursor:pointer;text-align:left;transition:all .15s;">
+            ${f.label} <span style="font-size:10px;opacity:.5;float:right;font-family:'DM Sans',sans-serif;">${f.css.includes('mono')||f.css.includes('Mono')||f.css.includes('Code')?'MONO':'SANS'}</span>
+        </button>`).join('')}
+        </div>
+    </div>
+    <div>
+        <div class="prop-title">Font Size — <span style="color:#a5b4fc;">${studio.fontSize||14}px</span></div>
+        <input class="rng" type="range" min="11" max="18" value="${studio.fontSize||14}" data-prop="fontSize">
+    </div>
+    <div>
+        <div class="prop-title">Line Height — <span style="color:#a5b4fc;">${studio.lineHeight||1.5}</span></div>
+        <input class="rng" type="range" min="12" max="22" value="${Math.round((studio.lineHeight||1.5)*10)}" data-prop="lineHeight">
+    </div>
+    <div>
+        <div class="prop-title">Letter Spacing — <span style="color:#a5b4fc;">${studio.letterSpacing||0}px</span></div>
+        <input class="rng" type="range" min="0" max="6" value="${studio.letterSpacing||0}" data-prop="letterSpacing">
+    </div>
+    <div>
+        <div class="prop-title">Message Spacing — <span style="color:#a5b4fc;">${studio.msgSpacing||16}px</span></div>
+        <input class="rng" type="range" min="8" max="28" value="${studio.msgSpacing||16}" data-prop="msgSpacing">
+    </div>`;
+}
+
+// ── EFFECTS PANEL ──
+function buildEffectsPanel() {
+    const shadows = ['none','sm','md','lg','glow'];
+    const anims = ['slide','fade','bounce','pop'];
+    return `
+    <div>
+        <div class="prop-title">Drop Shadow</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;">
+        ${shadows.map(s=>`
+        <button onclick="studio.shadow='${s}';renderStudioPreview();" style="padding:6px 4px;border-radius:7px;background:${studio.shadow===s?V.accent:V.input};border:1px solid ${studio.shadow===s?V.accent:V.border};color:${studio.shadow===s?'#fff':V.text3};font-size:9px;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;transition:.15s;">${s}</button>`).join('')}
+        </div>
+    </div>
+    <div>
+        <div class="prop-title">Message Animation</div>
+        <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:5px;">
+        ${anims.map(a=>`
+        <button onclick="studio.animStyle='${a}';renderStudioPreview();" style="padding:7px 4px;border-radius:7px;background:${studio.animStyle===a?V.accent:V.input};border:1px solid ${studio.animStyle===a?V.accent:V.border};color:${studio.animStyle===a?'#fff':V.text3};font-size:9px;font-weight:700;cursor:pointer;text-transform:uppercase;letter-spacing:.04em;transition:.15s;">${a}</button>`).join('')}
+        </div>
+    </div>
+    <div>
+        <div class="prop-title" style="display:flex;justify-content:space-between;align-items:center;">
+            Glass Morphism
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" ${studio.glassBg?'checked':''} onchange="studio.glassBg=this.checked;renderStudioPreview();renderStudioRight();" style="accent-color:#6366f1;width:14px;height:14px;">
+                <span class="prop-lbl">On</span>
+            </label>
+        </div>
+        ${studio.glassBg?`
+        <div class="prop-title">Blur Amount — <span style="color:#a5b4fc;">${studio.glassBlur||8}px</span></div>
+        <input class="rng" type="range" min="2" max="24" value="${studio.glassBlur||8}" data-prop="glassBlur">
+        `:''}
+    </div>
+    <div>
+        <div class="prop-title" style="display:flex;justify-content:space-between;align-items:center;">
+            Show Timestamps
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" ${studio.showTimestamps?'checked':''} onchange="studio.showTimestamps=this.checked;renderStudioPreview();" style="accent-color:#6366f1;width:14px;height:14px;">
+                <span class="prop-lbl">${studio.showTimestamps?'On':'Off'}</span>
+            </label>
+        </div>
+    </div>
+    <div>
+        <div class="prop-title">Header Height — <span style="color:#a5b4fc;">${studio.headerHeight||72}px</span></div>
+        <input class="rng" type="range" min="48" max="100" value="${studio.headerHeight||72}" data-prop="headerHeight">
+    </div>
+    <div>
+        <div class="prop-title">Input Bar Radius — <span style="color:#a5b4fc;">${studio.inputRadius||16}px</span></div>
+        <input class="rng" type="range" min="0" max="32" value="${studio.inputRadius||16}" data-prop="inputRadius">
+    </div>`;
+}
+
+// ── AVATAR PANEL ──
+function buildAvatarPanel() {
+    const shapes = ['circle','rounded','square'];
+    const icons  = ['bot','cpu','zap','brain','star','heart','sparkles','message-circle','shield','globe'];
+    const colors = ['#7c3aed','#2563eb','#059669','#dc2626','#d97706','#0891b2','#c026d3','#0f172a','#f59e0b','#64748b'];
+    return `
+    <div>
+        <div class="prop-title" style="display:flex;justify-content:space-between;align-items:center;">
+            Show Avatar
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" ${studio.showAvatar!==false?'checked':''} onchange="studio.showAvatar=this.checked;renderStudioPreview();" style="accent-color:#6366f1;width:14px;height:14px;">
+                <span class="prop-lbl">${studio.showAvatar!==false?'Visible':'Hidden'}</span>
+            </label>
+        </div>
+    </div>
+    <div>
+        <div class="prop-title">Avatar Shape</div>
+        <div style="display:flex;gap:6px;">
+        ${shapes.map(s=>`
+        <button onclick="studio.avatarShape='${s}';renderStudioPreview();renderStudioRight();" style="flex:1;padding:8px 4px;border-radius:8px;background:${studio.avatarShape===s?V.accent:V.input};border:1px solid ${studio.avatarShape===s?V.accent:V.border};color:${studio.avatarShape===s?'#fff':V.text3};font-size:9px;font-weight:700;cursor:pointer;text-transform:capitalize;transition:.15s;">${s}</button>`).join('')}
+        </div>
+    </div>
+    <div>
+        <div class="prop-title">Avatar Icon</div>
+        <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-bottom:8px;">
+        ${icons.map(ic=>`
+        <button onclick="studio.avatarIcon='${ic}';updateStudioAvatarPreview();renderStudioRight();" style="padding:7px;border-radius:8px;background:${studio.avatarIcon===ic?V.accent+'20':V.input};border:1px solid ${studio.avatarIcon===ic?V.accent2:V.border};cursor:pointer;display:flex;align-items:center;justify-content:center;transition:.15s;" title="${ic}">
+            <svg width="14" height="14" fill="none" stroke="${studio.avatarIcon===ic?V.accent2:V.muted}" stroke-width="2" viewBox="0 0 24 24">${getIconPath(ic)}</svg>
+        </button>`).join('')}
+        </div>
+    </div>
+    <div>
+        <div class="prop-title">Avatar Color</div>
+        <div class="sw-row">
+        ${colors.map(c=>`
+        <div class="sw ${studio.avatarColor===c?'on':''}" style="background:${c}" onclick="studio.avatarColor='${c}';updateStudioAvatarPreview();renderStudioRight();"></div>`).join('')}
+        <div class="sw" style="background:linear-gradient(135deg,#ff0080,#00ffff)">
+            <input type="color" value="${studio.avatarColor||'#7c3aed'}" oninput="studio.avatarColor=this.value;updateStudioAvatarPreview();">
+        </div>
+        </div>
+    </div>
+    <div>
+        <div class="prop-title">Avatar Image (overrides icon)</div>
+        <div style="display:flex;align-items:center;gap:8px;">
+            <div style="width:48px;height:48px;border-radius:${studio.avatarShape==='circle'?'50%':studio.avatarShape==='square'?'6px':'30%'};background:${studio.avatarImageUrl?'transparent':studio.avatarColor||'#7c3aed'};border:2px solid #3f3f46;overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;" id="av-img-preview">
+                ${studio.avatarImageUrl ? `<img src="${studio.avatarImageUrl}" style="width:100%;height:100%;object-fit:cover;">` : `<svg width="20" height="20" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">${getIconPath(studio.avatarIcon||'bot')}</svg>`}
+            </div>
+            <div style="flex:1;">
+                <label style="display:block;background:var(--input-bg);border:1px dashed var(--border2);border-radius:8px;padding:7px 10px;font-size:11px;color:var(--text3);cursor:pointer;text-align:center;transition:.15s;" onmouseover="this.style.borderColor='#6366f1'" onmouseout="this.style.borderColor='#3f3f46'">
+                    Upload image
+                    <input type="file" accept="image/*" style="display:none;" onchange="handleAvatarImg(event)">
+                </label>
+                ${studio.avatarImageUrl ? `<button onclick="studio.avatarImageUrl='';updateStudioAvatarPreview();renderStudioRight();" style="width:100%;margin-top:4px;padding:5px;background:transparent;border:1px solid var(--border2);border-radius:6px;color:var(--text3);font-size:10px;cursor:pointer;transition:.15s;" onmouseover="this.style.borderColor='#ef4444';this.style.color='#f87171'" onmouseout="this.style.borderColor='#3f3f46';this.style.color='#71717a'">Remove image</button>` : ''}
+            </div>
+        </div>
+    </div>
+    <div>
+        <div class="prop-title" style="display:flex;justify-content:space-between;align-items:center;">
+            Status Indicator
+            <label style="display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <input type="checkbox" ${studio.showStatus!==false?'checked':''} onchange="studio.showStatus=this.checked;renderStudioPreview();" style="accent-color:#6366f1;width:14px;height:14px;">
+                <span class="prop-lbl">${studio.showStatus!==false?'On':'Off'}</span>
+            </label>
+        </div>
+    </div>`;
+}
+
+function getIconPath(name) {
+    const paths = {
+        'bot': '<rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4"/><line x1="8" y1="16" x2="8" y2="16"/><line x1="16" y1="16" x2="16" y2="16"/>',
+        'cpu': '<rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><line x1="9" y1="1" x2="9" y2="4"/><line x1="15" y1="1" x2="15" y2="4"/><line x1="9" y1="20" x2="9" y2="23"/><line x1="15" y1="20" x2="15" y2="23"/><line x1="20" y1="9" x2="23" y2="9"/><line x1="20" y1="14" x2="23" y2="14"/><line x1="1" y1="9" x2="4" y2="9"/><line x1="1" y1="14" x2="4" y2="14"/>',
+        'zap': '<polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/>',
+        'brain': '<path d="M9.5 2A2.5 2.5 0 0 1 12 4.5v15a2.5 2.5 0 0 1-4.96-.44 2.5 2.5 0 0 1-2.96-3.08 3 3 0 0 1-.34-5.58 2.5 2.5 0 0 1 1.32-4.24 2.5 2.5 0 0 1 1.44-3.166A2.5 2.5 0 0 1 9.5 2Z"/><path d="M14.5 2A2.5 2.5 0 0 0 12 4.5v15a2.5 2.5 0 0 0 4.96-.44 2.5 2.5 0 0 0 2.96-3.08 3 3 0 0 0 .34-5.58 2.5 2.5 0 0 0-1.32-4.24 2.5 2.5 0 0 0-1.44-3.166A2.5 2.5 0 0 0 14.5 2Z"/>',
+        'star': '<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',
+        'heart': '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
+        'sparkles': '<path d="M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z"/>',
+        'message-circle': '<path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/>',
+        'shield': '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+        'globe': '<circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>',
+    };
+    return paths[name] || paths['bot'];
+}
+
+function handleAvatarImg(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => {
+        studio.avatarImageUrl = ev.target.result;
+        updateStudioAvatarPreview();
+        renderStudioRight();
+    };
+    reader.readAsDataURL(file);
+}
+
+function updateStudioAvatarPreview() {
+    const iconEl = document.getElementById('sp-icon');
+    if (!iconEl) return;
+    const shapes = { circle:'50%', rounded:'30%', square:'6px' };
+    iconEl.style.borderRadius = shapes[studio.avatarShape] || '30%';
+    if (studio.avatarImageUrl) {
+        iconEl.style.background = 'transparent';
+        iconEl.innerHTML = `<img src="${studio.avatarImageUrl}" style="width:100%;height:100%;object-fit:cover;border-radius:inherit;">`;
+    } else {
+        iconEl.style.background = studio.avatarColor || '#7c3aed';
+        const svgPath = getIconPath(studio.avatarIcon || 'bot');
+        iconEl.innerHTML = `<svg width="14" height="14" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24">${svgPath}</svg>`;
+    }
+    renderStudioPreview();
+}
+
+// ── LAYOUT PANEL ──
+function buildLayoutPanel() {
+    return `
+    <div>
+        <div class="prop-title">Corner Radius — <span style="color:#a5b4fc;">${studio.radius}px</span></div>
+        <input class="rng" type="range" min="0" max="40" value="${studio.radius}" data-prop="radius">
+    </div>
+    <div>
+        <div class="prop-title">Font Family</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            ${['DM Sans','Space Mono'].map(f=>`
+            <button class="font-pill ${studio.font===f?'on':''}" onclick="sFont('${f}')"
+                style="font-family:'${f}';">${f}</button>`).join('')}
+        </div>
+    </div>
+    <div>
+        <div class="prop-title">Bot Name in Preview</div>
+        <input type="text" value="SupportAI" oninput="document.getElementById('sp-botname').textContent=this.value||'SupportAI'"
+            style="width:100%;padding:7px 10px;border-radius:7px;background:var(--input-bg);border:1px solid var(--border2);color:var(--text);font-size:12px;outline:none;font-family:var(--font);">
+    </div>
+    <div>
+        <div class="prop-title">Preview Size</div>
+        <div style="display:flex;gap:5px;">
+            ${[['sm','280px','480px'],['md','320px','540px'],['lg','360px','600px']].map(([l,w,h])=>`
+            <button class="pat-btn" onclick="document.getElementById('studio-preview').style.width='${w}';document.getElementById('studio-preview').style.height='${h}'">${l.toUpperCase()}</button>`).join('')}
+        </div>
+    </div>`;
+}
+
+// ── RANGE INPUT HANDLER ──
+function onRangeInput(e) {
+    const prop = e.target.dataset.prop;
+    const val = parseFloat(e.target.value);
+    // Map prop to state
+    const map = {
+        bgOpacity:    () => { studio.bg.opacity = val/100; },
+        patternSize:  () => { studio.bg.patternSize = val; },
+        msgRadius:    () => { studio.msgs.r = val; },
+        radius:       () => { studio.radius = val; },
+        fontSize:     () => { studio.fontSize = val; },
+        lineHeight:   () => { studio.lineHeight = val/10; },
+        letterSpacing:() => { studio.letterSpacing = val; },
+        msgSpacing:   () => { studio.msgSpacing = val; },
+        glassBlur:    () => { studio.glassBlur = val; },
+        headerHeight: () => { studio.headerHeight = val; },
+        inputRadius:  () => { studio.inputRadius = val; },
+    };
+    if (map[prop]) map[prop]();
+    renderStudioPreview();
+    // update label inline
+    const title = e.target.closest('div')?.querySelector('.prop-title span');
+    if(title) {
+        const fmts = {
+            bgOpacity: Math.round(val)+'%',
+            msgRadius: val+'px', radius: val+'px',
+            fontSize: val+'px', letterSpacing: val+'px',
+            msgSpacing: val+'px', glassBlur: val+'px',
+            headerHeight: val+'px', inputRadius: val+'px',
+            lineHeight: (val/10).toFixed(1),
+        };
+        if(fmts[prop] !== undefined) title.textContent = fmts[prop];
+    }
+}
+
+
+// ── AI GENERATE PANEL ──
+function buildAIPanel() {
+    return `
+    <div>
+        <div class="prop-title" style="color:#a78bfa;">AI Theme Generator</div>
+        <p style="font-size:11px;color:#52525b;margin-bottom:12px;line-height:1.5;">Describe any style in plain English. AI generates CSS and applies it to your widget instantly.</p>
+    </div>
+    <div>
+        <div class="prop-title">Describe your theme</div>
+        <textarea id="ai-style-prompt-studio"
+            style="width:100%;background:var(--input-bg);border:1px solid var(--border2);border-radius:9px;padding:10px 12px;color:var(--text);font-size:12px;resize:none;height:88px;outline:none;font-family:var(--font);line-height:1.5;"
+            placeholder="e.g. Clean white with blue accents like Apple&#10;Dark navy with gold buttons&#10;Minimal black and white&#10;Glassmorphism with purple glow"></textarea>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px;">
+        ${['Apple white','Dark minimal','Neon cyberpunk','Warm coral','Navy gold','Glassmorphism'].map(p=>`
+        <button onclick="document.getElementById('ai-style-prompt-studio').value='${p}'" style="padding:4px 10px;border-radius:6px;background:var(--input-bg);border:1px solid var(--border2);color:var(--text3);font-size:10px;cursor:pointer;transition:.15s;font-family:var(--font);" onmouseover="this.style.borderColor=V.accent2;this.style.color=V.accent2" onmouseout="this.style.borderColor=V.border2;this.style.color=V.text3">${p}</button>`).join('')}
+    </div>
+    <button id="ai-gen-studio-btn" onclick="runAIGenerateStudio()" style="width:100%;padding:10px;background:linear-gradient(135deg,#6366f1,#8b5cf6);color:white;border:none;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;font-family:'Plus Jakarta Sans',sans-serif;display:flex;align-items:center;justify-content:center;gap:7px;transition:.15s;">
+        <svg width="13" height="13" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2L9.09 8.26L2 9.27l5 4.87L5.82 21 12 17.77 18.18 21l-1.18-6.86L22 9.27l-7.09-1.01L12 2z"/></svg>
+        Generate Theme
+    </button>
+    <div id="ai-gen-result" style="margin-top:12px;"></div>
+    <div style="margin-top:16px;border-top:1px solid #27272a;padding-top:14px;">
+        <div class="prop-title">Generated CSS</div>
+        <textarea id="ai-gen-css-out"
+            style="width:100%;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:10px 12px;color:var(--accent2);font-size:10px;resize:vertical;height:100px;outline:none;font-family:'JetBrains Mono',monospace;line-height:1.4;"
+            placeholder="Generated CSS will appear here..."></textarea>
+        <button onclick="applyAIGeneratedCSS()" style="margin-top:8px;width:100%;padding:8px;background:var(--surface2);border:1px solid var(--border2);color:var(--text2);border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;font-family:var(--font);transition:.15s;" onmouseover="this.style.background=V.border;this.style.color=V.text" onmouseout="this.style.background=V.surface2;this.style.color=V.text2">
+            Apply CSS to Widget
+        </button>
+    </div>`;
+}
+
+async function runAIGenerateStudio() {
+    const prompt = document.getElementById('ai-style-prompt-studio')?.value.trim();
+    const btn = document.getElementById('ai-gen-studio-btn');
+    const result = document.getElementById('ai-gen-result');
+    if (!prompt) { result.innerHTML = '<p style="font-size:11px;color:#f87171;">Please describe a theme first.</p>'; return; }
+    const origHTML = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<svg width="13" height="13" style="animation:spin 1s linear infinite" fill="none" stroke="white" stroke-width="2" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg> Generating...';
+    result.innerHTML = '';
+    try {
+        const res = await fetch('/api/generate-css', {
+            method: 'POST', headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({ prompt })
+        });
+        const data = await res.json();
+        if (data.error) throw new Error(data.error);
+        const cssOut = document.getElementById('ai-gen-css-out');
+        if (cssOut) cssOut.value = data.css;
+        result.innerHTML = '<p style="font-size:11px;color:#4ade80;">Theme generated. Click Apply to use it.</p>';
+        // Auto-apply preview
+        applyAIGeneratedCSS(false);
+    } catch(err) {
+        result.innerHTML = `<p style="font-size:11px;color:#f87171;">${err.message}</p>`;
+    } finally {
+        btn.disabled = false; btn.innerHTML = origHTML;
+    }
+}
+
+function applyAIGeneratedCSS() {
+    const css = document.getElementById('ai-gen-css-out')?.value || '';
+    if (!css) return;
+
+    // Parse the generated CSS and map to studio state variables
+    const get = (sel, prop) => {
+        const re = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s*\\{([^}]*)\\}','gi');
+        let val = null, m;
+        while((m = re.exec(css)) !== null) {
+            const pm = m[1].match(new RegExp(prop+'\\s*:\\s*([^;!\\n]+)','i'));
+            if(pm) val = pm[1].trim();
+        }
+        return val;
+    };
+
+    const wBg   = get('.chat-widget','background') || get('#main-chat-widget','background');
+    const hBg   = get('.chat-header','background');
+    const hCol  = get('.chat-header','color');
+    const uBg   = get('.user-msg','background');
+    const botBg = get('.bot-msg','background');
+    const botCol= get('.bot-msg','color');
+    const uR    = get('.user-msg','border-radius');
+
+    if (wBg)   { studio.bg.type = 'solid'; studio.bg.color = wBg; }
+    if (hBg)   studio.header.bg   = hBg;
+    if (hCol)  studio.header.text  = hCol;
+    if (uBg)   studio.msgs.userBg  = uBg;
+    if (botBg) studio.msgs.botBg   = botBg;
+    if (botCol)studio.msgs.botText  = botCol;
+    if (uR)    studio.msgs.r = parseInt(uR) || studio.msgs.r;
+
+    renderStudioPreview();
+    renderStudioRight();
+    showStudioToast('AI theme applied to preview. Click "Apply to Chatbot" to save.');
+}
+
+
+// ── SETTERS ──
+function pushStudioHistory() {
+    studio.history.push(JSON.stringify({ bg:{...studio.bg}, header:{...studio.header}, msgs:{...studio.msgs}, input:{...studio.input}, font:studio.font, radius:studio.radius, avatarColor:studio.avatarColor, avatarShape:studio.avatarShape, avatarIcon:studio.avatarIcon, avatarImageUrl:studio.avatarImageUrl||'' }));
+    if(studio.history.length > 30) studio.history.shift();
+}
+function studioUndo() {
+    if(!studio.history.length) return;
+    const p = JSON.parse(studio.history.pop());
+    Object.assign(studio, p); renderStudioPreview(); renderStudioRight();
+}
+function studioReset() {
+    if(studio.selTemplate) { const t = TEMPLATES.find(x=>x.id===studio.selTemplate); if(t) applyStudioTemplate(t); }
+}
+function setStudioMode(m) {
+    studio.mode = m;
+    ['bg','colors','layout','typo','effects','avatar','ai'].forEach(id => {
+        document.getElementById('stool-'+id)?.classList.toggle('active', id===m);
+    });
+    renderStudioRight();
+}
+function sBgType(t) { pushStudioHistory(); studio.bg.type=t; renderStudioPreview(); renderStudioRight(); }
+function sBgColor(c) { studio.bg.color=c; renderStudioPreview(); }
+function sBgGrad(g) { pushStudioHistory(); studio.bg.gradient=g; renderStudioPreview(); }
+function sBgImg(url) { pushStudioHistory(); studio.bg.imageUrl=url; renderStudioPreview(); renderStudioRight(); }
+function sBgPattern(p) { pushStudioHistory(); studio.bg.pattern=p; studio.bg.type='pattern'; renderStudioPreview(); }
+function sBgPatternColor(c) { studio.bg.patternColor=c; renderStudioPreview(); }
+function sBgOverlay(v) { studio.bg.overlayOn=v; renderStudioPreview(); renderStudioRight(); }
+function sBgOverlayColor(c) { studio.bg.overlayColor=c+'88'; renderStudioPreview(); }
+function sHeader(k,v) { studio.header[k]=v; renderStudioPreview(); }
+function sMsgs(k,v) { studio.msgs[k]=v; renderStudioPreview(); }
+function sInput(k,v) { studio.input[k]=v; renderStudioPreview(); }
+function sFont(f) { studio.font=f; renderStudioPreview(); renderStudioRight(); }
+function handleBgImg(e) {
+    const file = e.target.files[0]; if(!file) return;
+    const reader = new FileReader();
+    reader.onload = ev => { studio.bg.imageUrl=ev.target.result; studio.bg.type='image'; renderStudioPreview(); renderStudioRight(); };
+    reader.readAsDataURL(file);
+}
+
+// ── APPLY TO CHATBOT + EXPORT CSS ──
+
+async function studioApply() {
+    const { bg } = studio;
+    let bgVal = '';
+    if(bg.type==='solid') bgVal = bg.color;
+    else if(bg.type==='gradient') bgVal = bg.gradient;
+    else if(bg.type==='image'&&bg.imageUrl) bgVal = `url('${bg.imageUrl}') center/cover no-repeat`;
+    else bgVal = bg.gradient||bg.color;
+
+    let patternCSS = '';
+    if(bg.pattern && bg.pattern!=='none') {
+        const pc=bg.patternColor||'#ffffff15', ps=(bg.patternSize||14)+'px';
+        const pats={
+            dots:`radial-gradient(circle,${pc} 1px,transparent 1px)`,
+            lines:`repeating-linear-gradient(45deg,${pc} 0,${pc} 1px,transparent 0,transparent 50%)`,
+            grid:`linear-gradient(${pc} 1px,transparent 1px),linear-gradient(90deg,${pc} 1px,transparent 1px)`
+        };
+        patternCSS=`\n.chat-widget::before { content:''; position:absolute; inset:0; z-index:0; pointer-events:none; background:${pats[bg.pattern]||''}; background-size:${ps} ${ps}; }`;
+    }
+
+    const css = buildExportCSS(bgVal, patternCSS);
+    const botId = new URLSearchParams(window.location.search).get('bot_id') || 'default';
+
+    try {
+        const existing = await fetch(`/api/config?bot_id=${botId}`).then(r => r.json()).catch(() => ({}));
+        const payload = {
+            ...existing,
+            css,
+            bot_id: botId,
+            // Avatar fields — chat_widget.html reads these from config
+            avatar_image: studio.avatarImageUrl || '',
+            avatar_icon:  studio.avatarIcon     || 'bot',
+            avatar_shape: studio.avatarShape    || 'rounded',
+            avatar_color: studio.avatarColor    || studio.header.accent,
+        };
+        await fetch(`/api/config?bot_id=${botId}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+        });
+        showStudioToast('Theme saved! Dashboard will reflect the new style.', true);
+    } catch(e) {
+        showStudioToast('Could not reach server — CSS not saved.');
+    }
+}
+
+function studioExportCSS() {
+    const { bg, header, msgs, input, font, radius } = studio;
+    let bgVal = bg.type==='solid' ? bg.color : bg.type==='gradient' ? bg.gradient : bg.imageUrl ? `url('${bg.imageUrl}') center/cover no-repeat` : bg.gradient||bg.color;
+    let patternCSS = '';
+    if(bg.pattern && bg.pattern!=='none') {
+        const pc=bg.patternColor||'#ffffff15', ps=(bg.patternSize||14)+'px';
+        const pats={dots:`radial-gradient(circle,${pc} 1px,transparent 1px)`,lines:`repeating-linear-gradient(45deg,${pc} 0,${pc} 1px,transparent 0,transparent 50%)`,grid:`linear-gradient(${pc} 1px,transparent 1px),linear-gradient(90deg,${pc} 1px,transparent 1px)`};
+        patternCSS=`\n.chat-widget::before { content:''; position:absolute; inset:0; z-index:0; pointer-events:none; background:${pats[bg.pattern]||''}; background-size:${ps} ${ps}; }`;
+    }
+    const css = buildExportCSS(bgVal, patternCSS);
+    const blob = new Blob([css], {type:'text/css'});
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `peersive-${studio.selTemplate||'custom'}-theme.css`;
+    a.click();
+    showStudioToast('CSS downloaded!');
+}
+
+function showStudioToast(msg, withDashboardLink = false) {
+    const t = document.getElementById('studio-toast');
+    if (!t) return;
+    t.innerHTML = msg + (withDashboardLink
+        ? ' <a href="/dashboard" style="color:#a78bfa;margin-left:8px;font-weight:700;">← Dashboard</a>'
+        : '');
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), withDashboardLink ? 6000 : 3000);
+}
+
+// buildExportCSS helper
+
+
+function buildExportCSS(bgVal, patternCSS) {
+    const { header, msgs, input, font, radius, bg } = studio;
+    const fs   = studio.fontSize || 13.5;
+    const lh   = studio.lineHeight || 1.55;
+    const ls   = studio.letterSpacing || 0;
+    const sp   = studio.msgSpacing || 8;
+    const iR   = studio.inputRadius || 16;
+    const hH   = studio.headerHeight || 62;
+    const FONT_MAP = {
+        'DM Sans':           "'DM Sans',sans-serif",
+        'Space Mono':        "'Space Mono',monospace",
+        'Inter':             "'Inter',sans-serif",
+        'Syne':              "'Syne',sans-serif",
+        'Fira Code':         "'Fira Code',monospace",
+        'Nunito':            "'Nunito',sans-serif",
+        'Playfair Display':  "'Playfair Display',serif",
+        'JetBrains Mono':    "'JetBrains Mono',monospace",
+        'Plus Jakarta Sans': "'Plus Jakarta Sans',sans-serif",
+    };
+    const fontCSS = FONT_MAP[font] || "'Plus Jakarta Sans',sans-serif";
+    const shadowCSS = {
+        none: 'none',
+        sm:   '0 2px 8px rgba(0,0,0,0.25)',
+        md:   '0 8px 24px rgba(0,0,0,0.35)',
+        lg:   '0 20px 60px rgba(0,0,0,0.5)',
+        glow: `0 0 30px ${header.accent}40, 0 8px 24px rgba(0,0,0,0.4)`,
+    }[studio.shadow||'md'];
+    const glassMsgCSS = studio.glassBg ? `
+.bot-msg { background: rgba(255,255,255,0.12) !important; backdrop-filter: blur(${studio.glassBlur||8}px) !important; -webkit-backdrop-filter: blur(${studio.glassBlur||8}px) !important; border: 1px solid rgba(255,255,255,0.15) !important; }` : '';
+    const animCSS = {
+        slide: '@keyframes msgIn{from{transform:translateY(14px);opacity:0}to{transform:translateY(0);opacity:1}}',
+        fade:  '@keyframes msgIn{from{opacity:0}to{opacity:1}}',
+        bounce:'@keyframes msgIn{0%{transform:scale(.8);opacity:0}60%{transform:scale(1.05)}100%{transform:scale(1);opacity:1}}',
+        pop:   '@keyframes msgIn{0%{transform:scale(0.5);opacity:0}80%{transform:scale(1.1)}100%{transform:scale(1);opacity:1}}',
+    }[studio.animStyle||'slide'];
+
+    // Extract last hex colour from bgVal for input fade gradient
+    const hexMatches = bgVal.match(/#[0-9a-fA-F]{3,8}/g);
+    const bgBase = hexMatches ? hexMatches[hexMatches.length-1] : '#1e1b4b';
+
+    return `/* Peersive Studio — Theme: ${studio.selTemplate||'custom'} */
+/* Generated ${new Date().toLocaleDateString()} */
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=DM+Sans:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&family=Inter:wght@300;400;500;600&family=Syne:wght@700;800&family=Fira+Code:wght@400;500&family=Nunito:wght@400;600;700&family=Playfair+Display:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap');
+${animCSS}
+.bot-msg, .user-msg { animation: msgIn 0.25s ease-out; }
+
+/* ── Root widget (chat_widget.html uses #chat-root) ── */
+.chat-widget, #main-chat-widget, #chat-root {
+    border-radius: ${radius}px !important;
+    font-family: ${fontCSS} !important;
+    font-size: ${fs}px !important;
+    line-height: ${lh} !important;
+    letter-spacing: ${ls}px !important;
+    background: ${bgVal} !important;
+    position: relative !important;
+    overflow: hidden !important;
+    box-shadow: ${shadowCSS} !important;
+    /* CSS vars so child elements inherit them */
+    --w-bg: ${bgBase} !important;
+    --w-bot-bg: ${msgs.botBg} !important;
+    --w-bot-text: ${msgs.botText} !important;
+    --w-user-bg: ${msgs.userBg} !important;
+    --w-user-text: ${msgs.userText} !important;
+    --w-header-bg: ${header.bg} !important;
+    --w-header-text: ${header.text} !important;
+    --w-send-bg: ${msgs.userBg} !important;
+    --w-accent: ${header.accent} !important;
+    --w-radius: ${msgs.r}px !important;
+    --w-font: ${fontCSS} !important;
+}
+
+/* ── Messages area ── */
+#chat-messages, .chat-messages {
+    background: transparent !important;
+    gap: ${sp}px !important;
+    font-size: ${fs}px !important;
+    font-family: ${fontCSS} !important;
+}
+
+/* ── Header (chat_widget uses #chat-header) ── */
+.chat-header, #main-chat-header, #chat-header {
+    height: ${hH}px !important;
+    background: ${header.bg} !important;
+    color: ${header.text} !important;
+    border-color: ${header.accent}30 !important;
+    ${header.blur ? 'backdrop-filter: blur(12px) !important; -webkit-backdrop-filter: blur(12px) !important;' : 'backdrop-filter: none !important;'}
+}
+#chat-header *, #main-chat-header * { color: ${header.text} !important; }
+#bot-name { color: ${header.text} !important; }
+#bot-status, #bot-status * { color: ${header.text} !important; opacity: .65; }
+
+/* ── Bot avatar background & shape ── */
+#bot-avatar, .sp-icon, #widget-icon-box {
+    background: ${header.accent} !important;
+    border-radius: ${{circle:'50%', rounded:'30%', square:'6px'}[studio.avatarShape||'rounded']} !important;
+}
+
+/* ── Bot messages ── */
+.bot-msg {
+    background: ${msgs.botBg} !important;
+    color: ${msgs.botText} !important;
+    border-radius: ${msgs.r}px ${msgs.r}px ${msgs.r}px 3px !important;
+    border: none !important;
+    font-size: ${fs}px !important;
+    letter-spacing: ${ls}px !important;
+    line-height: ${lh} !important;
+    font-family: ${fontCSS} !important;
+}
+/* typing bubble matches bot bg */
+.typing-bubble { background: ${msgs.botBg} !important; }
+.td { background: ${msgs.botText} !important; }
+
+/* ── User messages ── */
+.user-msg {
+    background: ${msgs.userBg} !important;
+    color: ${msgs.userText} !important;
+    border-radius: ${msgs.r}px ${msgs.r}px 3px ${msgs.r}px !important;
+    font-size: ${fs}px !important;
+    font-family: ${fontCSS} !important;
+    letter-spacing: ${ls}px !important;
+}
+
+/* ── Input bar ── */
+#input-bar {
+    border-radius: ${iR}px !important;
+    background: ${bgBase}cc !important;
+    border-color: ${header.accent}30 !important;
+}
+#input-bar:focus-within { border-color: ${header.accent}80 !important; box-shadow: 0 0 0 3px ${header.accent}25 !important; }
+#user-input { font-family: ${fontCSS} !important; font-size: ${fs}px !important; }
+#send-btn { background: ${msgs.userBg} !important; border-radius: ${Math.max(0,iR-5)}px !important; }
+
+/* ── Input fade gradient ── */
+#input-fade { background: linear-gradient(to top, ${bgBase}f0 55%, transparent) !important; }
+${glassMsgCSS}${patternCSS}`;
+}
+
+// Directly update the live preview widget inline styles (bypasses Tailwind + CSS specificity)
+function applyLivePreviewStyles() {
+    // In standalone studio.html there is no dashboard widget DOM.
+    // renderStudioPreview() already updates #studio-preview directly.
+    // This function is a no-op here; it only does something when embedded in index3.
+    const widget = document.getElementById('main-chat-widget');
+    if (!widget) return;  // standalone — nothing to do
+    const { bg, header, msgs, input, font, radius } = studio;
+    const chatHeader = document.getElementById('main-chat-header');
+    const chatMessages = document.getElementById('chat-messages');
+    const inputGrad = document.getElementById('chat-input-gradient');
+
+    // Background
+    let bgVal = '';
+    if (bg.type === 'solid') bgVal = bg.color;
+    else if (bg.type === 'gradient') bgVal = bg.gradient;
+    else if (bg.type === 'image' && bg.imageUrl) bgVal = `url('${bg.imageUrl}') center/cover no-repeat`;
+    else bgVal = bg.gradient || bg.color;
+
+    widget.style.cssText = widget.style.cssText
+        .replace(/background:[^;]+;?/g, '');
+    widget.style.background = bgVal;
+    widget.style.borderRadius = radius + 'px';
+    widget.style.fontFamily = font === 'Space Mono' ? "'Space Mono',monospace" : "'DM Sans',sans-serif";
+
+    // Header
+    if (chatHeader) {
+        chatHeader.style.background = header.bg;
+        chatHeader.style.color = header.text;
+        chatHeader.style.borderBottomColor = header.accent + '50';
+        chatHeader.style.backdropFilter = header.blur ? 'blur(12px)' : 'none';
+    }
+
+    // Messages transparent so widget bg shows through
+    if (chatMessages) chatMessages.style.background = 'transparent';
+
+    // Bot/user message bubbles
+    document.querySelectorAll('#chat-messages .bot-msg').forEach(m => {
+        m.style.background = msgs.botBg;
+        m.style.color = msgs.botText;
+        m.style.border = 'none';
+        m.style.borderRadius = `${msgs.r}px ${msgs.r}px ${msgs.r}px 3px`;
+    });
+    document.querySelectorAll('#chat-messages .user-msg').forEach(m => {
+        m.style.background = msgs.userBg;
+        m.style.color = msgs.userText;
+        m.style.borderRadius = `${msgs.r}px ${msgs.r}px 3px ${msgs.r}px`;
+    });
+
+    // Input gradient fade — extract last color from gradient for seamless fade
+    if (inputGrad) {
+        const hexMatches = bgVal.match(/#[0-9a-fA-F]{3,8}/g);
+        const baseColor = hexMatches ? hexMatches[hexMatches.length - 1] : '#09090b';
+        inputGrad.style.background = `linear-gradient(to top, ${baseColor}f5, ${baseColor}cc, transparent)`;
+    }
+
+    // Pattern overlay via widget pseudo-element not possible in inline JS,
+    // so inject a helper div instead
+    let patDiv = document.getElementById('main-widget-pattern');
+    if (bg.pattern && bg.pattern !== 'none') {
+        if (!patDiv) {
+            patDiv = document.createElement('div');
+            patDiv.id = 'main-widget-pattern';
+            patDiv.style.cssText = 'position:absolute;inset:0;z-index:0;pointer-events:none;';
+            widget.insertBefore(patDiv, widget.firstChild);
+        }
+        const pc = bg.patternColor || '#ffffff15';
+        const ps = (bg.patternSize || 14) + 'px';
+        const pats = {
+            dots: `radial-gradient(circle,${pc} 1px,transparent 1px)`,
+            lines: `repeating-linear-gradient(45deg,${pc} 0,${pc} 1px,transparent 0,transparent 50%)`,
+            grid: `linear-gradient(${pc} 1px,transparent 1px),linear-gradient(90deg,${pc} 1px,transparent 1px)`,
+        };
+        patDiv.style.background = pats[bg.pattern] || '';
+        patDiv.style.backgroundSize = `${ps} ${ps}`;
+    } else if (patDiv) {
+        patDiv.remove();
+    }
+
+    // Overlay
+    let ovDiv = document.getElementById('main-widget-overlay');
+    if (bg.overlayOn) {
+        if (!ovDiv) {
+            ovDiv = document.createElement('div');
+            ovDiv.id = 'main-widget-overlay';
+            ovDiv.style.cssText = 'position:absolute;inset:0;z-index:1;pointer-events:none;';
+            widget.insertBefore(ovDiv, widget.firstChild);
+        }
+        ovDiv.style.background = bg.overlayColor || '#00000060';
+    } else if (ovDiv) {
+        ovDiv.remove();
+    }
+}
+
+// ── THEME SYSTEM ──────────────────────────────────────────────────────────────
+function studioToggleTheme() {
+    const isLight = document.documentElement.classList.toggle('light');
+    localStorage.setItem('peersive_theme', isLight ? 'light' : 'dark');
+    studioUpdateThemeIcon(isLight);
+}
+
+function studioInitTheme() {
+    const saved        = localStorage.getItem('peersive_theme');
+    const prefersDark  = window.matchMedia('(prefers-color-scheme: dark)').matches;
+    const useDark      = saved ? saved === 'dark' : prefersDark;
+    if (!useDark) {
+        document.documentElement.classList.add('light');
+        studioUpdateThemeIcon(true);
+    }
+}
+
+function studioUpdateThemeIcon(isLight) {
+    const ic = document.getElementById('studio-theme-icon');
+    if (!ic) return;
+    ic.innerHTML = isLight
+        ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+        : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+}
+
+// ── BOOT ──────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  studioInitTheme();
+
+  // Ensure custom-bot-style tag exists (referenced by applyAIGeneratedCSS)
+  if (!document.getElementById('custom-bot-style')) {
+    const s = document.createElement('style');
+    s.id = 'custom-bot-style';
+    document.head.appendChild(s);
+  }
+
+  // Apply first template
+  if (typeof TEMPLATES !== 'undefined' && TEMPLATES.length) {
+    applyStudioTemplate(TEMPLATES[0]);
+  } else {
+    renderStudioLeft(); renderStudioRight(); renderStudioPreview();
+  }
+
+  // Load bot config if ?bot_id= param present
+  const params = new URLSearchParams(window.location.search);
+  const botId  = params.get('bot_id');
+  if (botId) {
+    fetch('/api/config?bot_id=' + botId)
+      .then(r => r.json())
+      .then(cfg => {
+        if (cfg.name) {
+          const nb = document.getElementById('sp-botname');
+          if (nb) nb.textContent = cfg.name;
+        }
+        // Restore avatar fields from saved config
+        if (cfg.avatar_image) { studio.avatarImageUrl = cfg.avatar_image; studio._avatarCustomized = true; }
+        if (cfg.avatar_icon)  { studio.avatarIcon     = cfg.avatar_icon; }
+        if (cfg.avatar_shape) { studio.avatarShape    = cfg.avatar_shape; }
+        if (cfg.avatar_color) { studio.avatarColor    = cfg.avatar_color; studio._avatarCustomized = true; }
+        updateStudioAvatarPreview();
+      })
+      .catch(() => {});
+  }
+
+  // Keyboard shortcuts (single registration)
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeStudio();
+    if ((e.ctrlKey || e.metaKey) && e.key === 'z') { e.preventDefault(); studioUndo(); }
+  });
+});
+
+</script>
+</body>
+</html>
