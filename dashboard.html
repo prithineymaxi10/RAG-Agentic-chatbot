@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Peersive — Analytics Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* ── Reset & Base ─────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  /* Light theme (default) */
+  --bg:       #ffffff;
+  --bg2:      #f5f5f7;
+  --bg3:      #ebebed;
+  --sf:       #ffffff;
+  --sf2:      #f9f9fb;
+  --sf3:      #f0f0f2;
+  --tx:       #1d1d1f;
+  --tx2:      #3d3d3f;
+  --mu:       #86868b;
+  --mu2:      #aeaeb2;
+  --br:       rgba(0,0,0,0.09);
+  --br2:      rgba(0,0,0,0.14);
+  --sh:       0 1px 3px rgba(0,0,0,0.06), 0 4px 16px rgba(0,0,0,0.04);
+  --sh2:      0 2px 8px rgba(0,0,0,0.08), 0 8px 32px rgba(0,0,0,0.06);
+  --accent:   #0066cc;
+  --accent2:  #5856d6;
+  --accent3:  #34c759;
+  --accent4:  #ff9f0a;
+  --accent5:  #ff3b30;
+  --accent-bg: rgba(0,102,204,0.07);
+  --accent-hover: rgba(0,102,204,0.12);
+  --nav-bg:   rgba(255,255,255,0.88);
+  --sidebar-bg: #fafafa;
+  --code-bg:  #f4f4f6;
+  --code-tx:  #2d2d2f;
+  --pill-blue: rgba(88,86,214,0.1);
+  --pill-blue-tx: #5856d6;
+  --pill-green: rgba(52,199,89,0.1);
+  --pill-green-tx: #248a3d;
+  --radius:   10px;
+  --radius2:  6px;
+}
+[data-theme="dark"] {
+  --bg:       #000000;
+  --bg2:      #0d0d0d;
+  --bg3:      #1a1a1a;
+  --sf:       #111111;
+  --sf2:      #161616;
+  --sf3:      #1e1e1e;
+  --tx:       #f5f5f7;
+  --tx2:      #d1d1d6;
+  --mu:       #636366;
+  --mu2:      #48484a;
+  --br:       rgba(255,255,255,0.08);
+  --br2:      rgba(255,255,255,0.14);
+  --sh:       0 1px 3px rgba(0,0,0,0.4), 0 4px 16px rgba(0,0,0,0.3);
+  --sh2:      0 2px 8px rgba(0,0,0,0.5), 0 8px 32px rgba(0,0,0,0.4);
+  --accent:   #0a84ff;
+  --accent2:  #7b77ff;
+  --accent3:  #30d158;
+  --accent4:  #ffd60a;
+  --accent5:  #ff453a;
+  --accent-bg: rgba(10,132,255,0.12);
+  --accent-hover: rgba(10,132,255,0.2);
+  --nav-bg:   rgba(0,0,0,0.88);
+  --sidebar-bg: #0a0a0a;
+  --code-bg:  #1a1a1a;
+  --code-tx:  #a8e6cf;
+  --pill-blue: rgba(123,119,255,0.15);
+  --pill-blue-tx: #a5a3ff;
+  --pill-green: rgba(48,209,88,0.12);
+  --pill-green-tx: #30d158;
+}
+html { font-size: 15px; }
+body {
+  font-family: 'Sora', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--bg);
+  color: var(--tx);
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+  transition: background 0.25s, color 0.25s;
+}
+
+/* ── Scrollbar ─────────────────────────────────────────────── */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--bg3); border-radius: 99px; }
+
+/* ── Navigation ─────────────────────────────────────────────── */
+nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 2rem;
+  height: 56px;
+  background: var(--nav-bg);
+  backdrop-filter: blur(20px) saturate(180%);
+  -webkit-backdrop-filter: blur(20px) saturate(180%);
+  border-bottom: 1px solid var(--br);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+.logo {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--tx);
+  letter-spacing: -0.02em;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.logo-dot {
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.nav-right {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.live-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.72rem;
+  color: var(--accent3);
+  font-weight: 500;
+  background: rgba(52,199,89,0.08);
+  padding: 0.3rem 0.75rem;
+  border-radius: 99px;
+  border: 1px solid rgba(52,199,89,0.2);
+}
+.live-dot {
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: var(--accent3);
+  animation: pulse 1.6s ease-in-out infinite;
+}
+@keyframes pulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(1.4); }
+}
+
+/* ── Theme toggle ─────────────────────────────────────────── */
+.theme-toggle {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  border: 1px solid var(--br);
+  background: var(--sf);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.85rem;
+  transition: all 0.2s;
+  box-shadow: var(--sh);
+}
+.theme-toggle:hover { background: var(--bg2); transform: scale(1.05); }
+
+/* ── User chip ──────────────────────────────────────────────── */
+.user-chip {
+  position: relative;
+  display: flex; align-items: center; gap: 0.5rem;
+  padding: 0.28rem 0.28rem 0.28rem 0.75rem;
+  border-radius: 99px;
+  border: 1px solid var(--br2);
+  background: var(--sf);
+  cursor: pointer;
+  transition: background 0.18s;
+  user-select: none;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--tx);
+}
+.user-chip:hover { background: var(--bg2); }
+.user-chip-avatar {
+  width: 26px; height: 26px; border-radius: 50%;
+  background: linear-gradient(135deg, #7c5cfc, #0fbfb8);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; font-weight: 700; color: #fff;
+  flex-shrink: 0; overflow: hidden;
+}
+.user-chip-avatar img { width: 100%; height: 100%; object-fit: cover; }
+.user-chip-name { max-width: 120px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-menu {
+  display: none;
+  position: absolute; top: calc(100% + 7px); right: 0;
+  background: var(--sf); border: 1px solid var(--br2);
+  border-radius: var(--radius); min-width: 175px; padding: 5px;
+  box-shadow: var(--sh2); z-index: 200;
+}
+.user-chip.open .user-menu { display: block; }
+.um-email {
+  padding: 6px 10px; font-size: 0.68rem; color: var(--mu);
+  cursor: default; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.um-div { height: 1px; background: var(--br); margin: 4px 0; }
+.um-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 10px; border-radius: var(--radius2);
+  font-size: 0.78rem; color: var(--tx2); cursor: pointer; transition: background 0.15s;
+  white-space: nowrap;
+}
+.um-item:hover { background: var(--bg2); color: var(--tx); }
+.um-item.danger { color: var(--accent5); }
+.um-item.danger:hover { background: rgba(255,59,48,0.08); }
+
+/* ── Layout ─────────────────────────────────────────────────── */
+.layout {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  min-height: calc(100vh - 56px);
+}
+.sidebar {
+  background: var(--sidebar-bg);
+  border-right: 1px solid var(--br);
+  padding: 1.4rem 1.2rem;
+  overflow-y: auto;
+  max-height: calc(100vh - 56px);
+  position: sticky;
+  top: 56px;
+}
+.content { padding: 2rem 2.2rem; overflow-y: auto; }
+
+/* ── Sidebar ─────────────────────────────────────────────────── */
+.section-label {
+  font-size: 0.65rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--mu);
+  margin-bottom: 0.9rem;
+  margin-top: 0.2rem;
+}
+.form-group { margin-bottom: 0.85rem; }
+.form-group label {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--mu2);
+  margin-bottom: 0.3rem;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 0.58rem 0.8rem;
+  background: var(--sf);
+  border: 1px solid var(--br);
+  color: var(--tx);
+  font-family: 'Sora', sans-serif;
+  font-size: 0.82rem;
+  outline: none;
+  border-radius: var(--radius2);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-bg);
+}
+.form-group select option { background: var(--sf); color: var(--tx); }
+.form-group textarea { resize: vertical; min-height: 58px; }
+.create-btn {
+  width: 100%;
+  padding: 0.7rem;
+  background: var(--accent);
+  color: #fff;
+  border: none;
+  border-radius: var(--radius2);
+  font-family: 'Sora', sans-serif;
+  font-weight: 600;
+  font-size: 0.8rem;
+  cursor: pointer;
+  transition: opacity 0.18s, transform 0.12s;
+  margin-top: 0.2rem;
+  letter-spacing: 0.01em;
+}
+.create-btn:hover { opacity: 0.88; transform: translateY(-1px); }
+.create-btn:active { transform: translateY(0); }
+.divider { border: none; border-top: 1px solid var(--br); margin: 1.3rem 0; }
+
+/* ── Embed cards ─────────────────────────────────────────────── */
+.emb-card {
+  background: var(--sf);
+  border: 1px solid var(--br);
+  border-radius: var(--radius);
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.6rem;
+  cursor: pointer;
+  transition: border-color 0.18s, box-shadow 0.18s, transform 0.12s;
+  position: relative;
+  overflow: hidden;
+}
+.emb-card:hover {
+  border-color: var(--accent);
+  box-shadow: var(--sh);
+  transform: translateY(-1px);
+}
+.emb-card.active {
+  border-color: var(--accent);
+  background: var(--accent-bg);
+}
+.emb-card.active::before {
+  content: '';
+  position: absolute;
+  left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--accent);
+  border-radius: 0 3px 3px 0;
+}
+.emb-name { font-size: 0.86rem; font-weight: 600; color: var(--tx); margin-bottom: 0.2rem; }
+.emb-meta {
+  font-size: 0.66rem;
+  color: var(--mu);
+  display: flex;
+  gap: 0.7rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.4rem;
+}
+.emb-token {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.58rem;
+  color: var(--accent);
+  background: var(--accent-bg);
+  padding: 0.12rem 0.45rem;
+  border-radius: 4px;
+  word-break: break-all;
+  margin-bottom: 0.45rem;
+  display: block;
+}
+.emb-badges { display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 0.5rem; }
+.badge {
+  font-size: 0.62rem;
+  padding: 0.1rem 0.5rem;
+  border-radius: 99px;
+  font-weight: 500;
+}
+.badge-blue { background: var(--pill-blue); color: var(--pill-blue-tx); }
+.badge-green { background: var(--pill-green); color: var(--pill-green-tx); }
+.badge-red { background: rgba(255,59,48,0.1); color: var(--accent5); }
+.card-actions {
+  display: flex;
+  gap: 0.4rem;
+  margin-top: 0.5rem;
+}
+.card-btn {
+  flex: 1;
+  padding: 0.3rem 0;
+  font-size: 0.62rem;
+  font-weight: 500;
+  border: 1px solid var(--br);
+  background: none;
+  color: var(--mu);
+  cursor: pointer;
+  font-family: 'Sora', sans-serif;
+  border-radius: var(--radius2);
+  transition: all 0.15s;
+  letter-spacing: 0.01em;
+}
+.card-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+.card-btn.danger:hover { border-color: var(--accent5); color: var(--accent5); background: rgba(255,59,48,0.07); }
+
+/* ── Content area ─────────────────────────────────────────────── */
+.page-title {
+  font-size: 1.6rem;
+  font-weight: 700;
+  color: var(--tx);
+  margin-bottom: 0.25rem;
+  letter-spacing: -0.03em;
+}
+.page-meta {
+  font-size: 0.76rem;
+  color: var(--mu);
+  margin-bottom: 1.4rem;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.page-meta code {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  color: var(--accent);
+  background: var(--accent-bg);
+  padding: 0.08rem 0.4rem;
+  border-radius: 4px;
+}
+.page-meta .sep { color: var(--mu2); }
+
+/* ── Action row ──────────────────────────────────────────────── */
+.action-row {
+  display: flex;
+  gap: 0.55rem;
+  margin-bottom: 1.6rem;
+  flex-wrap: wrap;
+}
+.abtn {
+  padding: 0.45rem 1rem;
+  font-size: 0.76rem;
+  font-weight: 500;
+  border: 1px solid var(--br);
+  background: var(--sf);
+  color: var(--tx2);
+  cursor: pointer;
+  font-family: 'Sora', sans-serif;
+  border-radius: var(--radius2);
+  transition: all 0.18s;
+  box-shadow: var(--sh);
+}
+.abtn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); transform: translateY(-1px); }
+.abtn.danger:hover { border-color: var(--accent5); color: var(--accent5); background: rgba(255,59,48,0.07); transform: translateY(-1px); }
+.abtn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.abtn.primary:hover { opacity: 0.88; }
+
+/* ── Tabs ─────────────────────────────────────────────────────── */
+.tab-bar {
+  display: flex;
+  border-bottom: 1px solid var(--br);
+  margin-bottom: 1.6rem;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tab-bar::-webkit-scrollbar { display: none; }
+.tab-btn {
+  padding: 0.6rem 1.1rem;
+  font-size: 0.78rem;
+  font-weight: 500;
+  color: var(--mu);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  background: none;
+  border-top: none;
+  border-left: none;
+  border-right: none;
+  font-family: 'Sora', sans-serif;
+  transition: all 0.18s;
+  white-space: nowrap;
+  letter-spacing: 0.01em;
+}
+.tab-btn:hover { color: var(--tx); }
+.tab-btn.on { color: var(--accent); border-bottom-color: var(--accent); }
+.tab-pnl { display: none; }
+.tab-pnl.on { display: block; }
+
+/* ── Snippet tabs ─────────────────────────────────────────────── */
+.snip-tabs { display: flex; gap: 0; border-bottom: 1px solid var(--br); margin-bottom: 1.1rem; }
+.snip-tab {
+  padding: 0.5rem 1rem;
+  font-size: 0.74rem;
+  font-weight: 500;
+  color: var(--mu);
+  cursor: pointer;
+  border-bottom: 2px solid transparent;
+  background: none;
+  border-top: none; border-left: none; border-right: none;
+  font-family: 'Sora', sans-serif;
+  transition: all 0.18s;
+}
+.snip-tab.on { color: var(--accent); border-bottom-color: var(--accent); }
+.snip-pnl { display: none; }
+.snip-pnl.on { display: block; }
+
+/* ── Time range ──────────────────────────────────────────────── */
+.trange {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-bottom: 1.3rem;
+  flex-wrap: wrap;
+}
+.trange-lbl {
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--mu);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  margin-right: 0.2rem;
+}
+.tr-btn {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.7rem;
+  font-weight: 500;
+  border: 1px solid var(--br);
+  background: var(--sf);
+  color: var(--mu);
+  cursor: pointer;
+  font-family: 'Sora', sans-serif;
+  border-radius: var(--radius2);
+  transition: all 0.15s;
+}
+.tr-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tr-btn.on { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); font-weight: 600; }
+
+/* ── KPI grid ────────────────────────────────────────────────── */
+.kpi-row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1px;
+  background: var(--br);
+  border: 1px solid var(--br);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 1.6rem;
+  box-shadow: var(--sh);
+}
+.kpi {
+  background: var(--sf);
+  padding: 1.1rem 1rem;
+  position: relative;
+  transition: background 0.18s;
+  cursor: default;
+}
+.kpi:hover { background: var(--bg2); }
+.kpi::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 1rem; right: 1rem;
+  height: 2px;
+  border-radius: 99px;
+  background: transparent;
+  transition: background 0.2s;
+}
+.kpi:hover::after { background: var(--accent); }
+.kv {
+  font-size: 1.9rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--tx);
+  letter-spacing: -0.03em;
+  margin-bottom: 0.25rem;
+}
+.kv.blue { color: var(--accent); }
+.kv.purple { color: var(--accent2); }
+.kv.green { color: var(--accent3); }
+.kv.orange { color: var(--accent4); }
+.kv.red { color: var(--accent5); }
+.kl {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--mu);
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+
+/* ── Chart grids ─────────────────────────────────────────────── */
+.g1 { margin-bottom: 1.3rem; }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.1rem; margin-bottom: 1.3rem; }
+.g3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 1.1rem; margin-bottom: 1.3rem; }
+.cc {
+  background: var(--sf);
+  border: 1px solid var(--br);
+  border-radius: var(--radius);
+  padding: 1.2rem;
+  box-shadow: var(--sh);
+  transition: box-shadow 0.2s;
+}
+.cc:hover { box-shadow: var(--sh2); }
+.cct {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--mu);
+  margin-bottom: 1rem;
+}
+.cw canvas { max-height: 210px; }
+.cw.md canvas { max-height: 260px; }
+
+/* ── Bar rows ─────────────────────────────────────────────────── */
+.brow { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.5rem; }
+.blb {
+  width: 100px;
+  font-size: 0.73rem;
+  color: var(--mu);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex-shrink: 0;
+}
+.btr {
+  flex: 1;
+  background: var(--bg2);
+  height: 5px;
+  border-radius: 99px;
+  overflow: hidden;
+}
+.bfl {
+  height: 100%;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  border-radius: 99px;
+  transition: width 0.7s ease;
+}
+.bcnt { font-size: 0.72rem; color: var(--tx2); width: 36px; text-align: right; flex-shrink: 0; font-weight: 500; }
+
+/* ── Funnel ───────────────────────────────────────────────────── */
+.fi { display: flex; align-items: center; gap: 0.8rem; margin-bottom: 0.7rem; }
+.fi-lb { width: 100px; font-size: 0.73rem; color: var(--mu); flex-shrink: 0; }
+.fi-tr {
+  flex: 1;
+  background: var(--bg2);
+  height: 26px;
+  border-radius: var(--radius2);
+  position: relative;
+  overflow: hidden;
+}
+.fi-fl { height: 100%; border-radius: var(--radius2); transition: width 0.9s ease; }
+.fi-pc {
+  position: absolute;
+  right: 8px; top: 50%;
+  transform: translateY(-50%);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--tx);
+}
+.fi-n { width: 38px; text-align: right; font-size: 0.73rem; color: var(--tx2); flex-shrink: 0; font-weight: 500; }
+
+/* ── Heatmap ──────────────────────────────────────────────────── */
+.hmap { display: grid; grid-template-columns: repeat(24, 1fr); gap: 3px; }
+.hcell { height: 24px; border-radius: 3px; cursor: default; transition: transform 0.1s; }
+.hcell:hover { transform: scaleY(1.15); }
+.hml-row { display: flex; justify-content: space-between; margin-top: 0.35rem; }
+.hml { font-size: 0.6rem; color: var(--mu2); }
+
+/* ── Code block ───────────────────────────────────────────────── */
+.code-block {
+  position: relative;
+  background: var(--code-bg);
+  border: 1px solid var(--br);
+  border-radius: var(--radius);
+  padding: 1.2rem 1.4rem;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  line-height: 1.75;
+  color: var(--code-tx);
+  overflow-x: auto;
+  white-space: pre;
+  border-left: 3px solid var(--accent);
+}
+.copy-btn {
+  position: absolute;
+  top: 0.8rem;
+  right: 0.8rem;
+  padding: 0.3rem 0.85rem;
+  background: var(--sf);
+  border: 1px solid var(--br);
+  color: var(--mu);
+  font-size: 0.68rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: 'Sora', sans-serif;
+  border-radius: var(--radius2);
+  transition: all 0.18s;
+}
+.copy-btn:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-bg); }
+
+/* ── Session table ────────────────────────────────────────────── */
+.sess-stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 1px;
+  background: var(--br);
+  border: 1px solid var(--br);
+  border-radius: var(--radius);
+  overflow: hidden;
+  margin-bottom: 1.1rem;
+  box-shadow: var(--sh);
+}
+.ss-cell { background: var(--sf); padding: 0.8rem 1rem; }
+.ss-val { font-size: 1.4rem; font-weight: 700; line-height: 1; color: var(--tx); margin-bottom: 0.2rem; letter-spacing: -0.03em; }
+.ss-lbl { font-size: 0.6rem; font-weight: 600; color: var(--mu); letter-spacing: 0.08em; text-transform: uppercase; }
+.sess-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  margin-bottom: 0.8rem;
+  flex-wrap: wrap;
+}
+.sf-input {
+  padding: 0.4rem 0.8rem;
+  background: var(--sf);
+  border: 1px solid var(--br);
+  color: var(--tx);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.72rem;
+  outline: none;
+  border-radius: var(--radius2);
+  flex: 1;
+  min-width: 180px;
+  max-width: 280px;
+  transition: border-color 0.18s, box-shadow 0.18s;
+}
+.sf-input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-bg); }
+.sel-bar {
+  display: none;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.45rem 0.9rem;
+  background: var(--accent-bg);
+  border: 1px solid var(--accent);
+  border-radius: var(--radius2);
+  margin-bottom: 0.65rem;
+  font-size: 0.72rem;
+}
+.sel-bar.show { display: flex; }
+.sel-count { color: var(--accent); font-weight: 600; }
+.tbl-wrap { max-height: 440px; overflow-y: auto; border: 1px solid var(--br); border-radius: var(--radius); }
+.sess-tbl { width: 100%; border-collapse: collapse; font-size: 0.72rem; }
+.sess-tbl th {
+  text-align: left;
+  padding: 0.55rem 0.8rem;
+  border-bottom: 1px solid var(--br);
+  color: var(--mu);
+  font-weight: 600;
+  font-size: 0.62rem;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  background: var(--bg2);
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+.sess-tbl td {
+  padding: 0.45rem 0.8rem;
+  border-bottom: 1px solid var(--br);
+  color: var(--mu);
+  vertical-align: middle;
+}
+.sess-tbl tr:last-child td { border-bottom: none; }
+.sess-tbl tr:hover td { background: var(--bg2); }
+.sess-tbl td.mono { font-family: 'JetBrains Mono', monospace; font-size: 0.65rem; color: var(--accent); }
+.sess-cb { width: 13px; height: 13px; accent-color: var(--accent); cursor: pointer; }
+.pill {
+  display: inline-block;
+  padding: 0.08rem 0.45rem;
+  border-radius: 99px;
+  font-size: 0.62rem;
+  font-weight: 500;
+}
+.pill-d { background: var(--pill-blue); color: var(--pill-blue-tx); }
+.pill-b { background: var(--pill-green); color: var(--pill-green-tx); }
+.del-btn {
+  padding: 0.18rem 0.55rem;
+  border: 1px solid rgba(255,59,48,0.25);
+  background: none;
+  color: var(--accent5);
+  font-size: 0.62rem;
+  font-weight: 500;
+  cursor: pointer;
+  font-family: 'Sora', sans-serif;
+  border-radius: var(--radius2);
+  transition: all 0.14s;
+}
+.del-btn:hover { background: rgba(255,59,48,0.08); border-color: var(--accent5); }
+.no-data { text-align: center; padding: 2.5rem 1rem; color: var(--mu); font-size: 0.8rem; }
+
+/* ── Preview ──────────────────────────────────────────────────── */
+.preview-wrap { border: 1px solid var(--br); border-radius: var(--radius); overflow: hidden; margin-top: 0; box-shadow: var(--sh); }
+.preview-hd {
+  background: var(--bg2);
+  padding: 0.7rem 1.1rem;
+  font-size: 0.72rem;
+  color: var(--mu);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--br);
+}
+.preview-hd a { color: var(--accent); text-decoration: none; font-size: 0.7rem; font-weight: 500; }
+.preview-hd a:hover { text-decoration: underline; }
+
+/* ── Empty state ──────────────────────────────────────────────── */
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 400px;
+  text-align: center;
+  gap: 0.75rem;
+}
+.empty-icon {
+  width: 52px; height: 52px;
+  border-radius: 14px;
+  background: var(--bg2);
+  border: 1px solid var(--br);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  margin-bottom: 0.5rem;
+}
+.empty h3 { font-size: 1.1rem; font-weight: 600; color: var(--tx); letter-spacing: -0.02em; }
+.empty p { font-size: 0.82rem; color: var(--mu); max-width: 300px; line-height: 1.6; }
+
+/* ── Toast ────────────────────────────────────────────────────── */
+.toast {
+  position: fixed;
+  bottom: 1.5rem;
+  right: 1.5rem;
+  background: var(--tx);
+  color: var(--bg);
+  padding: 0.7rem 1.2rem;
+  font-size: 0.8rem;
+  font-weight: 500;
+  border-radius: var(--radius);
+  z-index: 9999;
+  transform: translateY(120%);
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+  pointer-events: none;
+  max-width: 320px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.18);
+}
+.toast.show { transform: translateY(0); }
+
+.nd { color: var(--mu); font-size: 0.78rem; padding: 1.2rem; text-align: center; }
+
+@media (max-width: 920px) {
+  .layout { grid-template-columns: 1fr; }
+  .sidebar { position: static; max-height: none; }
+  .kpi-row { grid-template-columns: repeat(3, 1fr); }
+  .g2, .g3 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+
+<!-- ── Nav ── -->
+<nav>
+  <div class="logo">
+    <div class="logo-dot"></div>
+    Peersive
+  </div>
+  <div class="nav-right">
+    <div class="live-indicator">
+      <div class="live-dot"></div>
+      <span id="live-n">0</span> live
+    </div>
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode" id="theme-btn">
+      <span id="theme-icon">
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
+      </span>
+    </button>
+    <!-- User chip -->
+    <div class="user-chip" id="user-chip" onclick="toggleUserMenu()" style="display:none;">
+      <span class="user-chip-name" id="chip-name"></span>
+      <div class="user-chip-avatar" id="chip-avatar"></div>
+      <div class="user-menu" id="user-menu">
+        <div class="um-email" id="chip-email"></div>
+        <div class="um-div"></div>
+        <div class="um-item" onclick="location.href='http://localhost:5000/home'">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          Back to Home
+        </div>
+        <div class="um-div"></div>
+        <div class="um-item danger" onclick="doSignOut()">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          Sign out
+        </div>
+      </div>
+    </div>
+  </div>
+</nav>
+
+<div class="layout">
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="section-label">New dashboard</div>
+    <div class="form-group">
+      <label>Dashboard name *</label>
+      <input type="text" id="f-name" placeholder="My Website Analytics" maxlength="60"/>
+    </div>
+    <div class="form-group">
+      <label>Description</label>
+      <textarea id="f-desc" placeholder="Production · Marketing site"></textarea>
+    </div>
+    <div class="form-group">
+      <label>Allowed origin</label>
+      <input type="text" id="f-origin" placeholder="https://mysite.com" value="*"/>
+    </div>
+    <div class="form-group">
+      <label>Theme</label>
+      <select id="f-theme">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+      </select>
+    </div>
+    <button class="create-btn" onclick="createEmbed()">Generate Embed Code</button>
+    <hr class="divider"/>
+    <div class="section-label">Dashboards (<span id="emb-count">0</span>)</div>
+    <div id="emb-list"></div>
+  </aside>
+
+  <!-- ── Content ── -->
+  <main class="content" id="content-area">
+    <div class="empty">
+      <div class="empty-icon">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      </div>
+      <h3>No dashboard selected</h3>
+      <p>Create a new embed dashboard on the left, or select one to view analytics and embed code.</p>
+    </div>
+  </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const BASE = '';   // analytics.py serves this file — all API calls are same-origin
+// ── User identity ─────────────────────────────────────────────
+// home.html (port 5000) passes uid/name as URL params since
+// sessionStorage does not cross origins/ports.
+(function seedFromUrl() {
+  const p = new URLSearchParams(location.search);
+  if (p.get('uid'))   sessionStorage.setItem('ps_uid',   p.get('uid'));
+  if (p.get('name'))  sessionStorage.setItem('ps_name',  p.get('name'));
+  if (p.get('email')) sessionStorage.setItem('ps_email', p.get('email'));
+  // Clean URL without reloading
+  if (p.get('uid')) history.replaceState({}, '', location.pathname);
+})();
+const UID  = sessionStorage.getItem('ps_uid')  || '';
+const UNAME= sessionStorage.getItem('ps_name') || '';
+const PAL  = [
+  getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#0066cc',
+  '#5856d6','#34c759','#ff9f0a','#ff3b30','#af52de','#5ac8fa','#ffcc02'
+];
+let EMBEDS = [], ACTIVE = null, CHS = {};
+let CURRENT_RANGE = '7d', ALL_SESSIONS = [], SESS_RANGE = '30d';
+
+// ── Theme ─────────────────────────────────────────────────────
+function toggleTheme() {
+  const html = document.documentElement;
+  const isDark = html.getAttribute('data-theme') === 'dark';
+  html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+  document.getElementById('theme-icon').innerHTML = isDark
+    ? `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>`
+    : `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`;
+  updateChartDefaults();
+}
+
+function getThemeColors() {
+  const s = getComputedStyle(document.documentElement);
+  return {
+    mu: s.getPropertyValue('--mu').trim(),
+    br: s.getPropertyValue('--br').trim(),
+    sf: s.getPropertyValue('--sf').trim(),
+    tx: s.getPropertyValue('--tx').trim(),
+    tx2: s.getPropertyValue('--tx2').trim(),
+    accent: s.getPropertyValue('--accent').trim(),
+  };
+}
+
+function updateChartDefaults() {
+  const c = getThemeColors();
+  Chart.defaults.color = c.mu;
+  Chart.defaults.borderColor = c.br;
+  Chart.defaults.plugins.tooltip.backgroundColor = c.sf;
+  Chart.defaults.plugins.tooltip.titleColor = c.tx;
+  Chart.defaults.plugins.tooltip.bodyColor = c.mu;
+  Chart.defaults.plugins.tooltip.borderColor = c.br;
+  Chart.defaults.plugins.tooltip.borderWidth = 1;
+}
+updateChartDefaults();
+Chart.defaults.font.family = 'Sora, sans-serif';
+Chart.defaults.font.size = 11;
+Chart.defaults.plugins.tooltip.padding = 10;
+Chart.defaults.plugins.tooltip.cornerRadius = 8;
+
+// ── Utilities ─────────────────────────────────────────────────
+function toast(msg, ms=2500) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), ms);
+}
+function copyText(t, l='') {
+  navigator.clipboard.writeText(t).then(() => toast('Copied to clipboard'));
+}
+function mk(id, cfg) {
+  if (CHS[id]) { try { CHS[id].destroy(); } catch(e) {} }
+  const el = document.getElementById(id);
+  if (!el) return;
+  CHS[id] = new Chart(el, cfg);
+}
+function fmtT(s) {
+  if (!s) return '—';
+  s = Math.round(s);
+  return s < 60 ? s+'s' : Math.floor(s/60)+'m '+s%60+'s';
+}
+function fmtDate(s) {
+  try { return new Date(s).toLocaleString(); } catch(e) { return s || '—'; }
+}
+function nd() { return '<p class="nd">No data yet — paste the script snippet into your site</p>'; }
+function escHtml(s='') {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+function getPal() {
+  const s = getComputedStyle(document.documentElement);
+  return [
+    s.getPropertyValue('--accent').trim(),
+    s.getPropertyValue('--accent2').trim(),
+    s.getPropertyValue('--accent3').trim(),
+    s.getPropertyValue('--accent4').trim(),
+    s.getPropertyValue('--accent5').trim(),
+    '#af52de','#5ac8fa','#ffcc02'
+  ];
+}
+function gridColor() {
+  const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+  return dark ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.05)';
+}
+
+// ── Load embeds ───────────────────────────────────────────────
+async function loadEmbeds() {
+  try {
+    const url = UID ? `${BASE}/api/embed/list?uid=${encodeURIComponent(UID)}` : `${BASE}/api/embed/list`;
+    const r = await fetch(url);
+    EMBEDS = await r.json();
+    renderList();
+  } catch(e) { console.log('Server offline'); }
+}
+
+function renderList() {
+  document.getElementById('emb-count').textContent = EMBEDS.length;
+  const el = document.getElementById('emb-list');
+  if (!EMBEDS.length) {
+    el.innerHTML = '<p style="color:var(--mu);font-size:0.78rem;line-height:1.7">No dashboards yet. Create one above to get started.</p>';
+    return;
+  }
+  el.innerHTML = EMBEDS.map(e => `
+    <div class="emb-card ${ACTIVE?.token===e.token?'active':''}" onclick="selectEmbed('${e.token}')">
+      <div class="emb-name">${e.name}</div>
+      <div class="emb-meta">
+        <span>${new Date(e.created_at).toLocaleDateString()}</span>
+        <span>${e.theme}</span>
+        ${!e.is_active ? '<span style="color:var(--accent5)">revoked</span>' : ''}
+      </div>
+      <span class="emb-token">${e.token}</span>
+      <div class="emb-badges">
+        <span class="badge badge-blue">${e.event_count||0} events</span>
+        <span class="badge badge-green">${e.session_count||0} sessions</span>
+        ${!e.is_active ? '<span class="badge badge-red">revoked</span>' : ''}
+      </div>
+      <div class="card-actions" onclick="event.stopPropagation()">
+        <button class="card-btn" onclick="selectEmbed('${e.token}')">View</button>
+        <button class="card-btn danger" onclick="destroyEmbed('${e.token}','${e.name}')">Delete</button>
+      </div>
+    </div>`).join('');
+}
+
+// ── Create embed ──────────────────────────────────────────────
+async function createEmbed() {
+  const name = document.getElementById('f-name').value.trim();
+  if (!name) { toast('Dashboard name is required'); return; }
+  try {
+    const r = await fetch(BASE+'/api/embed/create', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json', 'X-User-Uid': UID},
+      body: JSON.stringify({
+        name,
+        description: document.getElementById('f-desc').value,
+        allowed_origin: document.getElementById('f-origin').value || '*',
+        theme: document.getElementById('f-theme').value,
+        uid: UID
+      })
+    });
+    const emb = await r.json();
+    toast('Dashboard created — ' + emb.site_id);
+    document.getElementById('f-name').value = '';
+    document.getElementById('f-desc').value = '';
+    await loadEmbeds();
+    selectEmbed(emb.token);
+  } catch(e) { toast('Server offline — is analytics.py running?'); }
+}
+
+// ── Select embed ──────────────────────────────────────────────
+async function selectEmbed(token) {
+  ACTIVE = EMBEDS.find(e => e.token === token);
+  if (!ACTIVE) return;
+  renderList();
+  await renderDetail(ACTIVE);
+}
+
+// ── Render detail ─────────────────────────────────────────────
+async function renderDetail(emb) {
+  const el = document.getElementById('content-area');
+  let stats = null;
+  try {
+    const r = await fetch(`${BASE}/api/embed/${emb.token}/stats?since=${CURRENT_RANGE}`);
+    stats = await r.json();
+  } catch(e) {}
+
+  el.innerHTML = `
+    <div class="page-title">${emb.name}</div>
+    <div class="page-meta">
+      <span>Site ID: <code>${emb.site_id}</code></span>
+      <span class="sep">·</span>
+      <span>Created: ${new Date(emb.created_at).toLocaleDateString()}</span>
+      <span class="sep">·</span>
+      <span>Theme: ${emb.theme}</span>
+      <span class="sep">·</span>
+      <span>Origin: ${emb.allowed_origin}</span>
+    </div>
+
+    <div class="action-row">
+      <button class="abtn primary" onclick="window.open('${BASE}/embed/${emb.token}','_blank')">Open Embed</button>
+      <button class="abtn" onclick="rotateToken('${emb.token}')">Rotate Token</button>
+      <button class="abtn danger" onclick="revokeEmbed('${emb.token}')">Revoke</button>
+      <button class="abtn danger" onclick="destroyEmbed('${emb.token}','${emb.name}')">Delete Forever</button>
+    </div>
+
+    <div class="tab-bar">
+      <button class="tab-btn on" onclick="showTab('analytics',this)">Analytics</button>
+      <button class="tab-btn" onclick="showTab('sessions',this)">Sessions</button>
+      <button class="tab-btn" onclick="showTab('embed',this)">Embed Code</button>
+      <button class="tab-btn" onclick="showTab('preview',this)">Preview</button>
+    </div>
+
+    <!-- ANALYTICS TAB -->
+    <div class="tab-pnl on" id="tab-analytics">
+      <div class="trange" id="analytics-trange">
+        <span class="trange-lbl">Range</span>
+        <button class="tr-btn on" onclick="setRange('7d',this)">7D</button>
+        <button class="tr-btn" onclick="setRange('30d',this)">30D</button>
+        <button class="tr-btn" onclick="setRange('weekly',this)">Weekly</button>
+        <button class="tr-btn" onclick="setRange('monthly',this)">Monthly</button>
+        <button class="tr-btn" onclick="setRange('yearly',this)">Yearly</button>
+        <button class="tr-btn" onclick="setRange('all',this)">All Time</button>
+      </div>
+      <div class="kpi-row">
+        <div class="kpi"><div class="kv blue" id="kpv">${stats?stats.pageviews:'—'}</div><div class="kl">Pageviews</div></div>
+        <div class="kpi"><div class="kv purple" id="kss">${stats?stats.unique_sessions:'—'}</div><div class="kl">Sessions</div></div>
+        <div class="kpi"><div class="kv green" id="kcr">${stats?stats.conversion_rate+'%':'—'}</div><div class="kl">Conv. Rate</div></div>
+        <div class="kpi"><div class="kv orange" id="kdu">${stats?fmtT(stats.avg_session_sec):'—'}</div><div class="kl">Avg Session</div></div>
+        <div class="kpi"><div class="kv red" id="ker">${stats?stats.total_errors:'—'}</div><div class="kl">Errors</div></div>
+      </div>
+      <div class="g2">
+        <div class="cc"><div class="cct">Traffic over time</div><div class="cw md"><canvas id="det-line"></canvas></div></div>
+        <div class="cc"><div class="cct">Acquisition channels</div><div class="cw"><canvas id="det-ch"></canvas></div></div>
+      </div>
+      <div class="g3">
+        <div class="cc"><div class="cct">Device type</div><div class="cw"><canvas id="det-dev"></canvas></div></div>
+        <div class="cc"><div class="cct">Browser breakdown</div><div class="cw"><canvas id="det-br"></canvas></div></div>
+        <div class="cc"><div class="cct">Top pages</div><div class="cw"><canvas id="det-pg"></canvas></div></div>
+      </div>
+      <div class="g2">
+        <div class="cc"><div class="cct">Events by type</div><div class="cw"><canvas id="det-ev"></canvas></div></div>
+        <div class="cc"><div class="cct">Scroll depth</div><div class="cw"><canvas id="det-sd"></canvas></div></div>
+      </div>
+      <div class="g2">
+        <div class="cc"><div class="cct">Top referrers</div><div id="ref-wrap"></div></div>
+        <div class="cc"><div class="cct">Conversion funnel</div><div id="funnel-wrap"></div></div>
+      </div>
+    </div>
+
+    <!-- SESSIONS TAB -->
+    <div class="tab-pnl" id="tab-sessions">
+      <div class="trange" id="sessions-trange">
+        <span class="trange-lbl">Range</span>
+        <button class="tr-btn on" onclick="setSessRange('30d',this)">30D</button>
+        <button class="tr-btn" onclick="setSessRange('7d',this)">7D</button>
+        <button class="tr-btn" onclick="setSessRange('weekly',this)">Weekly</button>
+        <button class="tr-btn" onclick="setSessRange('monthly',this)">Monthly</button>
+        <button class="tr-btn" onclick="setSessRange('yearly',this)">Yearly</button>
+      </div>
+      <div class="sess-stats">
+        <div class="ss-cell"><div class="ss-val" id="ss-total">—</div><div class="ss-lbl">Sessions</div></div>
+        <div class="ss-cell"><div class="ss-val" style="color:var(--accent2)" id="ss-events">—</div><div class="ss-lbl">Events</div></div>
+        <div class="ss-cell"><div class="ss-val" style="color:var(--accent3)" id="ss-mobile">—</div><div class="ss-lbl">Mobile</div></div>
+        <div class="ss-cell"><div class="ss-val" style="color:var(--accent4)" id="ss-desktop">—</div><div class="ss-lbl">Desktop</div></div>
+      </div>
+      <div class="sess-toolbar">
+        <input class="sf-input" id="sess-search" placeholder="Filter by session, browser, device…" oninput="filterSessions()"/>
+        <button class="abtn danger" onclick="clearAllData('${emb.token}')">Clear All Data</button>
+      </div>
+      <div class="sel-bar" id="sel-bar">
+        <span class="sel-count" id="sel-count">0 selected</span>
+        <button class="abtn danger" style="padding:0.3rem 0.8rem;font-size:0.68rem" onclick="bulkDelete('${emb.token}')">Delete Selected</button>
+        <button class="abtn" style="padding:0.3rem 0.8rem;font-size:0.68rem" onclick="clearCheckboxes()">Clear</button>
+      </div>
+      <div class="tbl-wrap">
+        <table class="sess-tbl">
+          <thead><tr>
+            <th><input type="checkbox" class="sess-cb" id="cb-all" onchange="toggleAll(this)"></th>
+            <th>Session ID</th><th>First Seen</th><th>Last Seen</th>
+            <th>Events</th><th>Device</th><th>Browser</th><th>OS</th>
+            <th>Channel</th><th>Landing</th><th>Action</th>
+          </tr></thead>
+          <tbody id="sess-tbody"><tr><td colspan="11" class="no-data">Loading sessions…</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- EMBED CODE TAB -->
+    <div class="tab-pnl" id="tab-embed">
+      <div class="snip-tabs">
+        <button class="snip-tab on" onclick="showSnip('script',this)">Script tag</button>
+        <button class="snip-tab" onclick="showSnip('iframe',this)">iFrame</button>
+        <button class="snip-tab" onclick="showSnip('npm',this)">NPM / import</button>
+      </div>
+      <div class="snip-pnl on" id="snip-script">
+        <div style="position:relative">
+          <div class="code-block">${escHtml(emb.snippet_script)}</div>
+          <button class="copy-btn" onclick="copyText(ACTIVE.snippet_script)">Copy</button>
+        </div>
+      </div>
+      <div class="snip-pnl" id="snip-iframe">
+        <div style="position:relative">
+          <div class="code-block">${escHtml(emb.snippet_iframe)}</div>
+          <button class="copy-btn" onclick="copyText(ACTIVE.snippet_iframe)">Copy</button>
+        </div>
+      </div>
+      <div class="snip-pnl" id="snip-npm">
+        <div style="position:relative">
+          <div class="code-block">${escHtml(emb.snippet_npm)}</div>
+          <button class="copy-btn" onclick="copyText(ACTIVE.snippet_npm)">Copy</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PREVIEW TAB -->
+    <div class="tab-pnl" id="tab-preview">
+      <div class="preview-wrap">
+        <div class="preview-hd">
+          <span>Live iframe preview</span>
+          <a href="${BASE}/embed/${emb.token}" target="_blank">Open full page</a>
+        </div>
+        <iframe src="${BASE}/embed/${emb.token}" width="100%" height="660" frameborder="0" title="Analytics preview"></iframe>
+      </div>
+    </div>
+  `;
+
+  window.ACTIVE = emb;
+  if (stats) renderDetailCharts(stats);
+  loadSessions(emb.token);
+}
+
+// ── Time range ─────────────────────────────────────────────────
+async function setRange(range, btn) {
+  CURRENT_RANGE = range;
+  document.querySelectorAll('#analytics-trange .tr-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  if (!ACTIVE) return;
+  let stats = null;
+  try {
+    const r = await fetch(`${BASE}/api/embed/${ACTIVE.token}/stats?since=${range}`);
+    stats = await r.json();
+  } catch(e) {}
+  if (!stats) return;
+  document.getElementById('kpv').textContent = stats.pageviews||0;
+  document.getElementById('kss').textContent = stats.unique_sessions||0;
+  document.getElementById('kcr').textContent = (stats.conversion_rate||0)+'%';
+  document.getElementById('kdu').textContent = fmtT(stats.avg_session_sec);
+  document.getElementById('ker').textContent = stats.total_errors||0;
+  renderDetailCharts(stats);
+}
+
+// ── Sessions ───────────────────────────────────────────────────
+async function loadSessions(token) {
+  const tok = token || ACTIVE?.token;
+  if (!tok) return;
+  try {
+    const r = await fetch(`${BASE}/api/embed/${tok}/sessions?since=${SESS_RANGE}`);
+    ALL_SESSIONS = await r.json();
+    renderSessions(ALL_SESSIONS);
+    updateSessStats(ALL_SESSIONS);
+  } catch(e) {
+    const tb = document.getElementById('sess-tbody');
+    if (tb) tb.innerHTML = '<tr><td colspan="11" class="no-data">Failed to load sessions</td></tr>';
+  }
+}
+
+async function setSessRange(range, btn) {
+  SESS_RANGE = range;
+  document.querySelectorAll('#sessions-trange .tr-btn').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  await loadSessions();
+}
+
+function updateSessStats(sessions) {
+  document.getElementById('ss-total').textContent  = sessions.length.toLocaleString();
+  document.getElementById('ss-events').textContent = sessions.reduce((a,s)=>a+(s.event_count||0),0).toLocaleString();
+  document.getElementById('ss-mobile').textContent  = sessions.filter(s=>s.device_type==='mobile').length;
+  document.getElementById('ss-desktop').textContent = sessions.filter(s=>s.device_type==='desktop').length;
+}
+
+function filterSessions() {
+  const q = (document.getElementById('sess-search').value||'').toLowerCase();
+  const f = q ? ALL_SESSIONS.filter(s =>
+    (s.session_id||'').toLowerCase().includes(q) ||
+    (s.browser||'').toLowerCase().includes(q) ||
+    (s.device_type||'').toLowerCase().includes(q) ||
+    (s.os_name||'').toLowerCase().includes(q) ||
+    (s.channel||'').toLowerCase().includes(q)
+  ) : ALL_SESSIONS;
+  renderSessions(f);
+}
+
+function renderSessions(sessions) {
+  const tbody = document.getElementById('sess-tbody');
+  if (!tbody) return;
+  if (!sessions.length) {
+    tbody.innerHTML = '<tr><td colspan="11" class="no-data">No sessions in this time range</td></tr>';
+    return;
+  }
+  tbody.innerHTML = sessions.map(s => `
+    <tr id="sr-${s.session_id}">
+      <td><input type="checkbox" class="sess-cb sess-chk" value="${s.session_id}" onchange="updateSelBar()"/></td>
+      <td class="mono">${(s.session_id||'').slice(0,14)}…</td>
+      <td>${fmtDate(s.first_seen)}</td>
+      <td>${fmtDate(s.last_seen)}</td>
+      <td style="color:var(--tx);font-weight:500">${s.event_count||0}</td>
+      <td><span class="pill pill-d">${s.device_type||'—'}</span></td>
+      <td><span class="pill pill-b">${s.browser||'—'}</span></td>
+      <td>${s.os_name||'—'}</td>
+      <td style="font-size:0.65rem">${s.channel||'—'}</td>
+      <td style="font-family:'JetBrains Mono',monospace;font-size:0.62rem;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${s.landing_page||'/'}</td>
+      <td><button class="del-btn" onclick="deleteSession('${s.session_id}')">Delete</button></td>
+    </tr>`).join('');
+}
+
+function toggleAll(master) {
+  document.querySelectorAll('.sess-chk').forEach(cb => cb.checked = master.checked);
+  updateSelBar();
+}
+function clearCheckboxes() {
+  document.querySelectorAll('.sess-chk,.sess-cb').forEach(cb => cb.checked = false);
+  updateSelBar();
+}
+function updateSelBar() {
+  const n = document.querySelectorAll('.sess-chk:checked').length;
+  document.getElementById('sel-count').textContent = n + ' selected';
+  const bar = document.getElementById('sel-bar');
+  if (bar) bar.classList.toggle('show', n > 0);
+}
+
+async function deleteSession(sessionId) {
+  if (!confirm('Delete this session? All its events will be permanently removed.')) return;
+  try {
+    const r = await fetch(`${BASE}/api/embed/${ACTIVE.token}/sessions/${sessionId}`, {method:'DELETE'});
+    const d = await r.json();
+    toast(`Session deleted — ${d.rows_removed} events removed`);
+    const row = document.getElementById('sr-'+sessionId);
+    if (row) { row.style.opacity='0'; row.style.transition='opacity .3s'; setTimeout(()=>row.remove(),320); }
+    ALL_SESSIONS = ALL_SESSIONS.filter(s => s.session_id !== sessionId);
+    updateSessStats(ALL_SESSIONS);
+    updateSelBar();
+  } catch(e) { toast('Failed to delete session'); }
+}
+
+async function bulkDelete(token) {
+  const ids = [...document.querySelectorAll('.sess-chk:checked')].map(cb => cb.value);
+  if (!ids.length) return;
+  if (!confirm('Delete '+ids.length+' session(s)?')) return;
+  try {
+    const r = await fetch(`${BASE}/api/embed/${token}/sessions/bulk`, {
+      method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({session_ids:ids})});
+    const d = await r.json();
+    toast('Deleted '+ids.length+' sessions — '+d.rows_removed+' events removed');
+    ids.forEach(id => {
+      const row = document.getElementById('sr-'+id);
+      if (row) { row.style.opacity='0'; row.style.transition='opacity .3s'; setTimeout(()=>row.remove(),320); }
+    });
+    ALL_SESSIONS = ALL_SESSIONS.filter(s => !ids.includes(s.session_id));
+    updateSessStats(ALL_SESSIONS);
+    clearCheckboxes();
+  } catch(e) { toast('Failed to bulk delete'); }
+}
+
+async function clearAllData(token) {
+  if (!confirm('Clear ALL analytics data for this embed?\n\nThis cannot be undone.')) return;
+  try {
+    const r = await fetch(`${BASE}/api/embed/${token}/clear`, {method:'POST', headers:{'Content-Type':'application/json'}, body:'{}'});
+    const d = await r.json();
+    toast('Cleared — '+d.rows_removed+' events removed', 3500);
+    ALL_SESSIONS = [];
+    renderSessions([]);
+    updateSessStats([]);
+  } catch(e) { toast('Failed to clear data'); }
+}
+
+// ── Tab switches ───────────────────────────────────────────────
+function showTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.tab-pnl').forEach(p => p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('tab-'+name).classList.add('on');
+  if (name === 'sessions') loadSessions();
+  if (name === 'analytics' && ACTIVE) {
+    const activeBtn = document.querySelector('#analytics-trange .tr-btn.on') || document.querySelector('#analytics-trange .tr-btn');
+    setRange(CURRENT_RANGE, activeBtn);
+  }
+}
+function showSnip(name, btn) {
+  document.querySelectorAll('.snip-tab').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('.snip-pnl').forEach(p => p.classList.remove('on'));
+  btn.classList.add('on');
+  document.getElementById('snip-'+name).classList.add('on');
+}
+
+// ── Charts ─────────────────────────────────────────────────────
+function renderDetailCharts(d) {
+  const pal = getPal();
+  const gc = gridColor();
+  const ht = d.hourly_traffic || [];
+  const sv = ht.map(h => h.c||0).slice(-24);
+  const pv = sv.map(v => Math.round(v*1.6));
+  const lb = ht.map(h => (h.hr||'').slice(11,16)).slice(-24);
+  const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+
+  // Traffic line
+  mk('det-line', {
+    type: 'line',
+    data: { labels: lb, datasets: [
+      { label:'Pageviews', data:pv, borderColor:pal[0], backgroundColor: isDark?'rgba(10,132,255,0.1)':'rgba(0,102,204,0.08)', borderWidth:2, pointRadius:0, tension:.4, fill:true },
+      { label:'Sessions',  data:sv, borderColor:pal[1], backgroundColor: isDark?'rgba(123,119,255,0.07)':'rgba(88,86,214,0.06)', borderWidth:2, pointRadius:0, tension:.4, fill:true }
+    ]},
+    options: { responsive:true, maintainAspectRatio:true,
+      interaction:{mode:'index',intersect:false},
+      scales:{ x:{ticks:{maxTicksLimit:6,maxRotation:0},grid:{color:gc}}, y:{grid:{color:gc}} },
+      plugins:{legend:{position:'top',labels:{boxWidth:8,padding:14}}}
+    }
+  });
+
+  // Channels
+  const ch = (d.by_channel||[]).slice(0,6);
+  mk('det-ch', {
+    type:'doughnut',
+    data:{labels:ch.map(i=>i.channel), datasets:[{data:ch.map(i=>i.c), backgroundColor:pal, borderWidth:0, hoverOffset:6}]},
+    options:{responsive:true, maintainAspectRatio:true, cutout:'64%', plugins:{legend:{position:'right',labels:{padding:12,boxWidth:8}}}}
+  });
+
+  // Device
+  const dev = d.by_device||[];
+  mk('det-dev', {
+    type:'pie',
+    data:{labels:dev.map(i=>i.device_type), datasets:[{data:dev.map(i=>i.c), backgroundColor:pal, borderWidth:0}]},
+    options:{responsive:true, maintainAspectRatio:true, plugins:{legend:{position:'bottom',labels:{padding:12,boxWidth:8}}}}
+  });
+
+  // Browser
+  const br = (d.by_browser||[]).slice(0,5);
+  mk('det-br', {
+    type:'doughnut',
+    data:{labels:br.map(i=>i.browser), datasets:[{data:br.map(i=>i.c), backgroundColor:pal, borderWidth:0}]},
+    options:{responsive:true, maintainAspectRatio:true, cutout:'60%', plugins:{legend:{position:'bottom',labels:{padding:10,boxWidth:8}}}}
+  });
+
+  // Top pages
+  const pg = (d.top_pages||[]).slice(0,6).reverse();
+  mk('det-pg', {
+    type:'bar',
+    data:{labels:pg.map(p=>p.page), datasets:[{data:pg.map(p=>p.c), backgroundColor:pal, borderRadius:4, borderSkipped:false}]},
+    options:{indexAxis:'y', responsive:true, maintainAspectRatio:true,
+      scales:{x:{grid:{color:gc}}, y:{grid:{display:false}}},
+      plugins:{legend:{display:false}}}
+  });
+
+  // Events by type
+  const ev = (d.events_by_type||[]).slice(0,7);
+  mk('det-ev', {
+    type:'bar',
+    data:{labels:ev.map(e=>e.event), datasets:[{data:ev.map(e=>e.c), backgroundColor:pal, borderRadius:5, borderSkipped:false}]},
+    options:{responsive:true, maintainAspectRatio:true,
+      scales:{x:{grid:{display:false}}, y:{grid:{color:gc}}},
+      plugins:{legend:{display:false}}}
+  });
+
+  // Scroll depth
+  const sd = d.scroll_depth||[];
+  mk('det-sd', {
+    type:'bar',
+    data:{labels:sd.map(s=>s.pct+'%'), datasets:[{data:sd.map(s=>s.c), backgroundColor:pal, borderRadius:5, borderSkipped:false}]},
+    options:{responsive:true, maintainAspectRatio:true,
+      scales:{x:{grid:{display:false}}, y:{grid:{color:gc}}},
+      plugins:{legend:{display:false}}}
+  });
+
+  // Referrers
+  const rw = document.getElementById('ref-wrap');
+  if (rw) {
+    const refs = (d.top_referrers||[]).slice(0,7);
+    const rmx = Math.max(...refs.map(r=>r.c||0), 1);
+    rw.innerHTML = refs.length
+      ? refs.map(r => `<div class="brow"><span class="blb" title="${r.referrer}">${r.referrer}</span><div class="btr"><div class="bfl" style="width:${(r.c/rmx*100).toFixed(1)}%"></div></div><span class="bcnt">${r.c}</span></div>`).join('')
+      : nd();
+  }
+
+  // Funnel
+  const fw = document.getElementById('funnel-wrap');
+  if (fw) {
+    const fn = d._funnel||[];
+    const top = fn[0]?fn[0].sessions:1;
+    const fc = [pal[0], pal[1], pal[2], pal[3]];
+    fw.innerHTML = fn.length
+      ? fn.map((s,i) => `<div class="fi"><span class="fi-lb">${s.step}</span><div class="fi-tr"><div class="fi-fl" style="width:${(s.sessions/top*100).toFixed(1)}%;background:${fc[i]}"></div><span class="fi-pc">${(s.sessions/top*100).toFixed(0)}%</span></div><span class="fi-n">${s.sessions}</span></div>`).join('')
+      : nd();
+  }
+}
+
+// ── Token rotate / revoke ──────────────────────────────────────
+async function rotateToken(token) {
+  if (!confirm('Rotate token? Old embed code will continue working via alias.')) return;
+  try {
+    const r = await fetch(`${BASE}/api/embed/${token}/rotate`, {method:'POST'});
+    const d = await r.json();
+    toast('Token rotated — old token still works via alias', 4000);
+    await loadEmbeds();
+    selectEmbed(d.new_token);
+  } catch(e) { toast('Error rotating token'); }
+}
+
+async function revokeEmbed(token) {
+  if (!confirm('Revoke this embed?\n\nIt will stop accepting new events but data is kept.')) return;
+  try {
+    await fetch(`${BASE}/api/embed/${token}`, {method:'DELETE'});
+    toast('Embed revoked — data preserved');
+    ACTIVE = null;
+    document.getElementById('content-area').innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">—</div>
+        <h3>Embed Revoked</h3>
+        <p>Data is preserved. Create a new embed from the sidebar.</p>
+      </div>`;
+    await loadEmbeds();
+  } catch(e) { toast('Error revoking'); }
+}
+
+async function destroyEmbed(token, name) {
+  const confirmed = prompt(`PERMANENT DELETE\n\nThis will destroy the embed, all events, sessions, and token aliases.\n\nType the dashboard name to confirm:\n"${name}"`);
+  if (confirmed === null) return;
+  if (confirmed.trim() !== name.trim()) {
+    toast('Name did not match — deletion cancelled');
+    return;
+  }
+  try {
+    const r = await fetch(`${BASE}/api/embed/${token}/destroy`, {method:'DELETE'});
+    const d = await r.json();
+    toast('Permanently deleted — '+d.events_deleted+' events removed', 4000);
+    ACTIVE = null;
+    document.getElementById('content-area').innerHTML = `
+      <div class="empty">
+        <div class="empty-icon">—</div>
+        <h3>Dashboard Deleted</h3>
+        <p>All data has been permanently removed.</p>
+      </div>`;
+    await loadEmbeds();
+  } catch(e) { toast('Error deleting embed'); }
+}
+
+// ── SSE live counter ───────────────────────────────────────────
+try {
+  const es = new EventSource(BASE+'/realtime');
+  es.onmessage = ev => {
+    const d = JSON.parse(ev.data);
+    if (d.event) {
+      const n = document.getElementById('live-n');
+      if (n) {
+        const c = parseInt(n.textContent)||0;
+        n.textContent = c+1;
+        setTimeout(() => { n.textContent = c; }, 3000);
+      }
+    }
+  };
+} catch(e) {}
+
+// ── User chip ──────────────────────────────────────────────────
+(function initUserChip() {
+  const name  = UNAME || sessionStorage.getItem('ps_name') || '';
+  const email = sessionStorage.getItem('ps_email') || '';
+  if (!name && !email) return; // not signed in / dev mode without name
+
+  const first   = name.split(/[\s@]/)[0] || 'User';
+  const initials= (name.split(' ').map(w=>w[0]).join('').slice(0,2) || 'U').toUpperCase();
+
+  document.getElementById('chip-name').textContent  = first;
+  document.getElementById('chip-email').textContent = email;
+  document.getElementById('chip-avatar').textContent = initials;
+  document.getElementById('user-chip').style.display = 'flex';
+})();
+
+function toggleUserMenu() {
+  document.getElementById('user-chip').classList.toggle('open');
+}
+document.addEventListener('click', e => {
+  const chip = document.getElementById('user-chip');
+  if (chip && !chip.contains(e.target)) chip.classList.remove('open');
+});
+
+async function doSignOut() {
+  sessionStorage.clear();
+  location.href = 'http://localhost:5000/';
+}
+
+// ── Init ───────────────────────────────────────────────────────
+loadEmbeds();
+setInterval(loadEmbeds, 30000);
+</script>
+</body>
+</html>
