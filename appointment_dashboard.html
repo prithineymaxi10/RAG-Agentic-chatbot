@@ -1,0 +1,973 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peersive · Appointments</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:#0a0a0f;--surface:#111118;--surface2:#1a1a24;
+  --border:#1e1e2e;--border2:#2a2a3e;
+  --text:#f0f0f5;--text2:#a0a0b8;--text3:#606080;--muted:#404060;
+  --accent:#6366f1;--accent2:#818cf8;
+  --green:#10b981;--red:#ef4444;--amber:#f59e0b;--sky:#0ea5e9;
+  --font:'Plus Jakarta Sans',sans-serif;
+  --shadow:0 1px 3px rgba(0,0,0,.4);
+  --shadow-lg:0 8px 32px rgba(0,0,0,.5);
+}
+html.light {
+  --bg:#f5f5f7;--surface:#fff;--surface2:#f0f0f5;
+  --border:#e0e0ea;--border2:#d0d0e0;
+  --text:#1a1a2e;--text2:#44445a;--text3:#888898;--muted:#aaaabc;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:var(--font);background:var(--bg);color:var(--text);height:100vh;display:flex;flex-direction:column;overflow:hidden;}
+
+/* TOPBAR */
+#topbar{height:54px;display:flex;align-items:center;gap:14px;padding:0 24px;
+  background:var(--surface);border-bottom:1px solid var(--border);box-shadow:var(--shadow);flex-shrink:0;z-index:10;}
+.logo{font-size:16px;font-weight:800;background:linear-gradient(135deg,#a78bfa,#60a5fa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+.sep{width:1px;height:20px;background:var(--border2);}
+.tb-title{font-size:12px;font-weight:700;color:var(--text2);text-transform:uppercase;letter-spacing:.06em;}
+.tb-right{margin-left:auto;display:flex;align-items:center;gap:8px;}
+.tb-btn{display:flex;align-items:center;gap:5px;padding:6px 14px;background:var(--surface2);border:1px solid var(--border2);
+  border-radius:9px;font-size:11px;font-weight:600;color:var(--text2);cursor:pointer;font-family:var(--font);transition:.15s;text-decoration:none;}
+.tb-btn:hover{border-color:var(--accent);color:var(--accent);}
+.tb-btn.primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;border:none;}
+select.tb-select{background:var(--surface2);border:1px solid var(--border2);border-radius:9px;font-size:11px;font-weight:600;
+  color:var(--text);padding:6px 12px;cursor:pointer;font-family:var(--font);}
+
+/* LAYOUT */
+#main{display:flex;flex:1;overflow:hidden;}
+#sidebar{width:224px;flex-shrink:0;border-right:1px solid var(--border);background:var(--surface);display:flex;flex-direction:column;overflow-y:auto;}
+.nav-section{font-size:9px;font-weight:800;text-transform:uppercase;letter-spacing:.12em;color:var(--muted);padding:16px 18px 6px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:11px 18px;font-size:12px;font-weight:600;
+  color:var(--text2);cursor:pointer;border-left:3px solid transparent;transition:.12s;}
+.nav-item:hover{background:var(--surface2);color:var(--text);}
+.nav-item.active{background:rgba(99,102,241,.1);color:var(--accent);border-left-color:var(--accent);}
+#content{flex:1;overflow-y:auto;padding:28px 32px;}
+
+/* CARDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:22px;}
+.kpi-card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:14px 16px;}
+.kpi-val{font-size:24px;font-weight:800;}
+.kpi-lbl{font-size:9.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-top:3px;}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:14px;overflow:hidden;margin-bottom:20px;}
+.card-header{padding:12px 18px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;
+  font-size:10px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);}
+
+/* TABLE */
+.appt-table{width:100%;border-collapse:collapse;font-size:12px;}
+.appt-table th{padding:8px 12px;text-align:left;background:var(--surface2);border-bottom:2px solid var(--border2);
+  font-size:9px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);white-space:nowrap;}
+.appt-table td{padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.appt-table tr:hover td{background:var(--surface2);}
+.badge{padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;display:inline-block;}
+.badge-confirmed{background:rgba(16,185,129,.12);color:var(--green);}
+.badge-cancelled{background:rgba(239,68,68,.12);color:var(--red);}
+.badge-rescheduled{background:rgba(245,158,11,.12);color:var(--amber);}
+
+/* CALENDAR */
+.cal-nav{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;}
+.cal-nav-btn{background:transparent;border:1px solid var(--border2);border-radius:7px;padding:4px 12px;
+  cursor:pointer;color:var(--text2);font-size:12px;transition:.12s;}
+.cal-nav-btn:hover{border-color:var(--accent);color:var(--accent);}
+.cal-day-hdr{text-align:center;font-size:10px;font-weight:700;color:var(--muted);padding:4px 0;text-transform:uppercase;}
+.cal-day{aspect-ratio:1;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  cursor:pointer;border:1px solid transparent;transition:.12s;position:relative;font-size:12px;}
+.cal-day.empty{cursor:default;}
+.cal-day.today{border-color:var(--accent);color:var(--accent);font-weight:700;}
+.cal-day.has-appt{background:rgba(99,102,241,.1);}
+.cal-day.selected{background:var(--accent);color:#fff;}
+.cal-day:not(.empty):not(.selected):hover{background:var(--surface2);border-color:var(--border2);}
+.cal-dot{width:5px;height:5px;border-radius:50%;background:var(--accent);position:absolute;bottom:3px;}
+
+/* SLOTS */
+.slots-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:10px;}
+.slot-btn{padding:8px 4px;text-align:center;border:1px solid var(--border2);border-radius:8px;cursor:pointer;
+  font-size:11px;font-weight:600;color:var(--text2);background:var(--surface2);transition:.12s;}
+.slot-btn:hover{border-color:var(--accent);color:var(--accent);}
+.slot-btn.selected{background:var(--accent);color:#fff;border-color:var(--accent);}
+.slot-btn.busy{opacity:.3;cursor:not-allowed;text-decoration:line-through;}
+
+/* FORM */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.form-group label{display:block;font-size:11px;font-weight:600;color:var(--text2);margin-bottom:5px;}
+.form-group input,.form-group select,.form-group textarea{width:100%;padding:9px 12px;background:var(--surface2);
+  border:1px solid var(--border2);border-radius:9px;color:var(--text);font-size:12px;font-family:var(--font);outline:none;transition:.12s;}
+.form-group input:focus,.form-group select:focus,.form-group textarea:focus{border-color:var(--accent);}
+.form-group .hint{font-size:10px;color:var(--muted);margin-top:3px;}
+
+/* BUTTONS */
+.btn{padding:9px 20px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;border:none;font-family:var(--font);transition:.15s;}
+.btn-primary{background:linear-gradient(135deg,var(--accent),var(--accent2));color:#fff;}
+.btn-primary:hover{opacity:.88;}
+.btn-ghost{background:transparent;border:1px solid var(--border2);color:var(--text2);}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent);}
+.btn-danger{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2);}
+.btn-danger:hover{background:rgba(239,68,68,.2);}
+.btn-sm{padding:5px 12px;font-size:11px;}
+.btn-sky{background:rgba(14,165,233,.12);color:var(--sky);border:1px solid rgba(14,165,233,.2);}
+.btn-sky:hover{background:rgba(14,165,233,.22);}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:9999;align-items:center;justify-content:center;padding:20px;}
+.modal-bg.open{display:flex;}
+.modal{background:var(--surface);border:1px solid var(--border);border-radius:16px;width:100%;max-width:560px;max-height:92vh;overflow-y:auto;}
+.modal-xl{max-width:780px;}
+.modal-header{padding:18px 22px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-header h3{font-size:15px;font-weight:800;}
+.modal-body{padding:20px 22px;}
+.modal-footer{padding:14px 22px;border-top:1px solid var(--border);display:flex;gap:8px;justify-content:flex-end;}
+
+/* GCal status badge */
+.gcal-badge{display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:99px;font-size:11px;font-weight:700;}
+.gcal-badge.connected{background:rgba(16,185,129,.12);color:var(--green);border:1px solid rgba(16,185,129,.2);}
+.gcal-badge.error{background:rgba(239,68,68,.1);color:var(--red);border:1px solid rgba(239,68,68,.2);}
+.gcal-badge.warn{background:rgba(245,158,11,.1);color:var(--amber);border:1px solid rgba(245,158,11,.2);}
+
+/* Email template editor */
+.tmpl-tab{display:flex;gap:1px;margin-bottom:16px;background:var(--surface2);border-radius:9px;padding:3px;}
+.tmpl-tab-btn{flex:1;padding:6px;border-radius:7px;border:none;background:transparent;color:var(--text2);
+  font-size:11px;font-weight:600;cursor:pointer;transition:.12s;font-family:var(--font);}
+.tmpl-tab-btn.active{background:var(--surface);color:var(--accent);box-shadow:var(--shadow);}
+.html-editor{font-family:'JetBrains Mono',monospace!important;font-size:11px!important;line-height:1.6!important;resize:vertical;}
+.preview-frame{width:100%;border:1px solid var(--border);border-radius:8px;min-height:340px;background:#fff;}
+
+/* Search bar */
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);
+  border-radius:10px;padding:6px 12px;margin-bottom:16px;}
+.search-bar input{background:transparent;border:none;outline:none;color:var(--text);font-size:12px;flex:1;font-family:var(--font);}
+.search-bar input::placeholder{color:var(--muted);}
+</style>
+</head>
+<body>
+
+<div id="topbar">
+  <div class="logo">Peersive</div>
+  <div class="sep"></div>
+  <div class="tb-title">📅 Appointments</div>
+  <div class="tb-right">
+    <select class="tb-select" id="bot-select" onchange="onBotChange()"><option value="">Loading…</option></select>
+    <button class="tb-btn" onclick="toggleTheme()" id="theme-btn">🌙</button>
+    <a href="/agents" class="tb-btn">Agents</a>
+    <a href="/" class="tb-btn">← Dashboard</a>
+  </div>
+</div>
+
+<div id="main">
+  <div id="sidebar">
+    <div class="nav-section">Overview</div>
+    <div class="nav-item active" data-page="dashboard"     onclick="showPage('dashboard')">📊 Dashboard</div>
+    <div class="nav-item"        data-page="calendar"      onclick="showPage('calendar')">📅 Calendar</div>
+    <div class="nav-item"        data-page="appointments"  onclick="showPage('appointments')">📋 All Appointments</div>
+    <div class="nav-section">Manage</div>
+    <div class="nav-item"        data-page="new"           onclick="showPage('new')">➕ New Appointment</div>
+    <div class="nav-section">Configuration</div>
+    <div class="nav-item"        data-page="settings"      onclick="showPage('settings')">⚙️ Settings</div>
+    <div class="nav-item"        data-page="email-templates" onclick="showPage('email-templates')">✉️ Email Templates</div>
+    <div class="nav-item"        data-page="gcal"          onclick="showPage('gcal')">🔗 Google Calendar</div>
+  </div>
+  <div id="content"><div style="text-align:center;padding:80px;color:var(--muted);">Loading…</div></div>
+</div>
+
+<!-- CANCEL MODAL -->
+<div class="modal-bg" id="cancel-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Cancel Appointment</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('cancel-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <p style="font-size:13px;color:var(--text2);margin-bottom:12px;">Are you sure? A cancellation email will be sent.</p>
+      <div id="cancel-appt-details" style="padding:12px;background:var(--surface2);border-radius:8px;font-size:12px;color:var(--text2);"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('cancel-modal')">Keep it</button>
+      <button class="btn btn-danger" onclick="confirmCancel()">Yes, Cancel</button>
+    </div>
+  </div>
+</div>
+
+<!-- RESCHEDULE MODAL -->
+<div class="modal-bg" id="reschedule-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3>Reschedule Appointment</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('reschedule-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div id="reschedule-appt-info" style="padding:10px 12px;background:var(--surface2);border-radius:8px;font-size:12px;color:var(--text2);margin-bottom:14px;"></div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>New Date</label>
+        <input type="date" id="reschedule-date" oninput="loadRescheduleSlots()" style="width:100%;">
+        <div class="hint" id="reschedule-date-hint"></div>
+      </div>
+      <div class="form-group">
+        <label>Available Time Slots</label>
+        <div id="reschedule-slots" class="slots-grid" style="margin-top:6px;">
+          <div style="color:var(--muted);font-size:12px;grid-column:span 4;">Pick a date first</div>
+        </div>
+        <input type="hidden" id="reschedule-time">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('reschedule-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="confirmReschedule()">Reschedule & Notify</button>
+    </div>
+  </div>
+</div>
+
+<!-- EMAIL TEMPLATE EDITOR MODAL -->
+<div class="modal-bg" id="tmpl-modal">
+  <div class="modal modal-xl">
+    <div class="modal-header">
+      <h3 id="tmpl-modal-title">Edit Email Template</h3>
+      <button class="btn btn-ghost btn-sm" onclick="closeModal('tmpl-modal')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid" style="margin-bottom:14px;">
+        <div class="form-group">
+          <label>Template Name</label>
+          <input id="tmpl-name" placeholder="e.g. Booking Confirmed">
+        </div>
+        <div class="form-group">
+          <label>Email Subject</label>
+          <input id="tmpl-subject" placeholder="Your appointment is confirmed — {{date}} at {{time}}">
+          <div class="hint">Variables: {{name}} {{date}} {{time}} {{duration}} {{notes}} {{phone}}</div>
+        </div>
+      </div>
+      <div class="form-group" style="margin-bottom:14px;">
+        <label>HTML Body</label>
+        <div class="tmpl-tab">
+          <button class="tmpl-tab-btn active" onclick="switchTmplTab('html',this)">HTML Editor</button>
+          <button class="tmpl-tab-btn" onclick="switchTmplTab('preview',this)">Preview</button>
+        </div>
+        <div id="tmpl-html-panel">
+          <textarea id="tmpl-body" class="html-editor" rows="16" style="width:100%;resize:vertical;"
+            oninput="tmplDirty=true" placeholder="<div>Your HTML email here…</div>"></textarea>
+          <div class="hint" style="margin-top:4px;">Conditional block: {{#notes}}shown if notes exist{{/notes}}</div>
+        </div>
+        <div id="tmpl-preview-panel" style="display:none;">
+          <iframe id="tmpl-preview-frame" class="preview-frame"></iframe>
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <label style="display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;cursor:pointer;">
+          <input type="checkbox" id="tmpl-active" checked style="accent-color:var(--accent);">
+          Active
+        </label>
+        <input type="hidden" id="tmpl-id">
+        <input type="hidden" id="tmpl-type">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="refreshTmplPreview()">👁 Refresh Preview</button>
+      <button class="btn btn-ghost" onclick="closeModal('tmpl-modal')">Cancel</button>
+      <button class="btn btn-primary" onclick="saveTmpl()">Save Template</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+let currentBotId = '', currentPage = 'dashboard';
+let allAppts = [], calendarYear, calendarMonth;
+let selectedCancelId, selectedRescheduleId, selectedRescheduleOrigDate;
+let tmplDirty = false;
+
+/* ── THEME ── */
+function toggleTheme() {
+  const l = document.documentElement.classList.toggle('light');
+  localStorage.setItem('peersive_theme', l?'light':'dark');
+  document.getElementById('theme-btn').textContent = l?'☀️':'🌙';
+}
+(()=>{
+  const s = localStorage.getItem('peersive_theme');
+  const dark = s ? s==='dark' : window.matchMedia('(prefers-color-scheme:dark)').matches;
+  if (!dark){ document.documentElement.classList.add('light'); document.getElementById('theme-btn').textContent='☀️'; }
+})();
+
+function esc(s){ return s==null?'':String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+
+function toast(msg, type='info'){
+  const t = document.createElement('div');
+  const c = type==='error'?'var(--red)':type==='success'?'var(--green)':'var(--accent)';
+  t.style.cssText=`position:fixed;bottom:24px;right:24px;background:var(--surface);border:1px solid ${c};border-radius:10px;padding:10px 18px;font-size:12px;font-weight:600;color:var(--text);box-shadow:var(--shadow-lg);z-index:99999;animation:none;`;
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(()=>t.remove(), 3000);
+}
+
+function closeModal(id){ document.getElementById(id).classList.remove('open'); }
+
+/* ── BOOT ── */
+window.addEventListener('DOMContentLoaded', async ()=>{
+  await loadBots();
+  const page = new URLSearchParams(location.search).get('page') || 'dashboard';
+  showPage(page);
+});
+
+async function loadBots(){
+  const bots = await fetch('/api/bots').then(r=>r.json()).catch(()=>[]);
+  const sel  = document.getElementById('bot-select');
+  sel.innerHTML = bots.length
+    ? bots.map(b=>`<option value="${b.id}">${b.name||b.id}</option>`).join('')
+    : '<option value="default">Default Bot</option>';
+  currentBotId = sel.value || 'default';
+}
+function onBotChange(){ currentBotId = document.getElementById('bot-select').value; showPage(currentPage); }
+
+/* ── NAV ── */
+function showPage(page){
+  currentPage = page;
+  document.querySelectorAll('.nav-item').forEach(el=>el.classList.toggle('active', el.dataset.page===page));
+  const map = {
+    dashboard: renderDashboard,
+    calendar:  renderCalendar,
+    appointments: renderAppointments,
+    new:       renderNewAppointment,
+    settings:  renderSettings,
+    'email-templates': renderEmailTemplates,
+    gcal:      renderGCalSetup,
+  };
+  if (map[page]) map[page]();
+}
+
+/* ── DASHBOARD ── */
+async function renderDashboard(){
+  const el = document.getElementById('content');
+  el.innerHTML = `<div style="text-align:center;padding:60px;color:var(--muted);">Loading…</div>`;
+  const [stats, appts, gcal] = await Promise.all([
+    fetch(`/api/appointments/stats/${currentBotId}`).then(r=>r.json()).catch(()=>({})),
+    fetch(`/api/appointments/list/${currentBotId}?status=confirmed`).then(r=>r.json()).catch(()=>[]),
+    fetch('/api/appointments/gcal/status').then(r=>r.json()).catch(()=>({})),
+  ]);
+  allAppts = appts;
+  const gcalBadge = gcal.status === 'connected'
+    ? `<span class="gcal-badge connected">● GCal Connected</span>`
+    : `<span class="gcal-badge warn" style="cursor:pointer;" onclick="showPage('gcal')">⚠ GCal Not Connected</span>`;
+
+  el.innerHTML = `
+    <div style="max-width:1040px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:800;margin-bottom:4px;">Appointment Dashboard</h2>
+          <p style="font-size:12px;color:var(--muted);">Manage bookings, availability and configuration.</p>
+        </div>
+        ${gcalBadge}
+      </div>
+
+      <div class="kpi-grid">
+        ${[
+          {v:stats.total||0,    l:'Total',      c:'var(--text)'},
+          {v:stats.confirmed||0,l:'Confirmed',  c:'var(--green)'},
+          {v:stats.cancelled||0,l:'Cancelled',  c:'var(--red)'},
+          {v:stats.today||0,    l:'Today',       c:'var(--accent)'},
+          {v:stats.upcoming||0, l:'Upcoming',   c:'var(--amber)'},
+          {v:stats.gcal_synced||0,l:'GCal Synced',c:'var(--sky)'},
+        ].map(k=>`<div class="kpi-card"><div class="kpi-val" style="color:${k.c};">${k.v}</div><div class="kpi-lbl">${k.l}</div></div>`).join('')}
+      </div>
+
+      <div class="card">
+        <div class="card-header">Today's Appointments
+          <button class="tb-btn" onclick="showPage('new')" style="font-size:11px;padding:4px 12px;">+ New</button>
+        </div>
+        ${renderApptTable(appts.filter(a=>a.date===new Date().toISOString().slice(0,10)))}
+      </div>
+      <div class="card">
+        <div class="card-header">Upcoming This Week</div>
+        ${renderApptTable(appts.filter(a=>{
+          const d=new Date(a.date), now=new Date(), we=new Date(now);
+          we.setDate(now.getDate()+7);
+          return d>=now&&d<=we;
+        }).slice(0,10))}
+      </div>
+    </div>`;
+}
+
+/* ── CALENDAR ── */
+async function renderCalendar(){
+  const el  = document.getElementById('content');
+  const now = new Date();
+  if (!calendarYear)  calendarYear  = now.getFullYear();
+  if (!calendarMonth) calendarMonth = now.getMonth();
+  const appts = await fetch(`/api/appointments/list/${currentBotId}`).then(r=>r.json()).catch(()=>[]);
+  allAppts = appts;
+  const byDate = {};
+  appts.forEach(a=>{ if(!byDate[a.date])byDate[a.date]=[]; byDate[a.date].push(a); });
+  const first = new Date(calendarYear, calendarMonth, 1);
+  const last  = new Date(calendarYear, calendarMonth+1, 0);
+  const monthName = first.toLocaleString('default',{month:'long',year:'numeric'});
+  let cells = '';
+  for(let i=0;i<first.getDay();i++) cells+=`<div class="cal-day empty"></div>`;
+  for(let d=1;d<=last.getDate();d++){
+    const ds = `${calendarYear}-${String(calendarMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+    const isToday = ds === now.toISOString().slice(0,10);
+    const da = byDate[ds]||[];
+    cells += `<div class="cal-day ${isToday?'today':''} ${da.length?'has-appt':''}" onclick="showDayDetail('${ds}')">
+      ${d}${da.some(a=>a.status==='confirmed')?'<div class="cal-dot"></div>':''}
+    </div>`;
+  }
+  el.innerHTML = `
+    <div style="max-width:1000px;display:grid;grid-template-columns:1fr 300px;gap:20px;">
+      <div>
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px;">Calendar View</h2>
+        <div class="card" style="padding:18px;">
+          <div class="cal-nav">
+            <button class="cal-nav-btn" onclick="changeMonth(-1)">← Prev</button>
+            <span style="font-size:14px;font-weight:700;">${monthName}</span>
+            <button class="cal-nav-btn" onclick="changeMonth(1)">Next →</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;">
+            ${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(d=>`<div class="cal-day-hdr">${d}</div>`).join('')}
+            ${cells}
+          </div>
+          <div style="display:flex;gap:14px;margin-top:10px;font-size:11px;color:var(--muted);">
+            <span>🟣 Has appointments</span><span style="color:var(--accent);">■ Today</span>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h2 style="font-size:18px;font-weight:800;margin-bottom:16px;">Day Detail</h2>
+        <div id="day-detail" class="card" style="padding:16px;">
+          <div style="color:var(--muted);font-size:12px;">Click a date to see appointments.</div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function changeMonth(dir){
+  calendarMonth+=dir;
+  if(calendarMonth>11){calendarMonth=0;calendarYear++;}
+  if(calendarMonth<0) {calendarMonth=11;calendarYear--;}
+  renderCalendar();
+}
+
+function showDayDetail(ds){
+  const da = allAppts.filter(a=>a.date===ds);
+  const el = document.getElementById('day-detail');
+  if(!el) return;
+  const d = new Date(ds+'T00:00:00');
+  const label = d.toLocaleDateString('default',{weekday:'long',month:'long',day:'numeric'});
+  el.innerHTML = `
+    <div style="font-size:13px;font-weight:700;margin-bottom:10px;">${label}</div>
+    ${!da.length ? `<div style="color:var(--muted);font-size:12px;">No appointments</div>` :
+    da.map(a=>`
+      <div style="padding:9px 11px;background:var(--surface2);border-radius:8px;margin-bottom:7px;
+        border-left:3px solid ${a.status==='confirmed'?'var(--green)':a.status==='cancelled'?'var(--red)':'var(--amber)'};">
+        <div style="font-size:12px;font-weight:700;">${esc(a.name)}</div>
+        <div style="font-size:11px;color:var(--text2);">${a.time_start||''} – ${a.time_end||''}</div>
+        <div style="font-size:11px;color:var(--muted);">${esc(a.email||'')}</div>
+        ${a.gcal_event_id?`<div style="font-size:10px;color:var(--sky);margin-top:2px;">● GCal synced</div>`:''}
+        <div style="margin-top:6px;display:flex;gap:5px;flex-wrap:wrap;">
+          <span class="badge badge-${a.status}">${a.status}</span>
+          ${a.status==='confirmed'?`
+            <button onclick="openReschedule(${a.id},'${a.date}')" style="font-size:10px;padding:1px 7px;border-radius:5px;background:transparent;border:1px solid var(--border2);color:var(--text2);cursor:pointer;">Reschedule</button>
+            <button onclick="openCancel(${a.id},'${esc(a.name)}','${a.date}','${a.time_start||''}')" style="font-size:10px;padding:1px 7px;border-radius:5px;background:transparent;border:1px solid rgba(239,68,68,.3);color:var(--red);cursor:pointer;">Cancel</button>
+            ${!a.gcal_event_id?`<button onclick="gcalSync(${a.id})" style="font-size:10px;padding:1px 7px;border-radius:5px;background:transparent;border:1px solid rgba(14,165,233,.3);color:var(--sky);cursor:pointer;">Sync GCal</button>`:''}
+          `:''}
+        </div>
+      </div>`).join('')}`;
+}
+
+/* ── ALL APPOINTMENTS ── */
+async function renderAppointments(){
+  const el = document.getElementById('content');
+  el.innerHTML = `<div style="text-align:center;padding:60px;color:var(--muted);">Loading…</div>`;
+  const appts = await fetch(`/api/appointments/list/${currentBotId}`).then(r=>r.json()).catch(()=>[]);
+  allAppts = appts;
+  el.innerHTML = `
+    <div style="max-width:1040px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;">
+        <h2 style="font-size:18px;font-weight:800;">All Appointments (${appts.length})</h2>
+        <button class="btn btn-primary" onclick="showPage('new')">+ New Appointment</button>
+      </div>
+      <div class="search-bar">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="color:var(--muted);flex-shrink:0;"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input placeholder="Search by name or email…" oninput="filterAppts(this.value)" id="appt-search">
+      </div>
+      <div class="card" id="appt-table-wrap">${renderApptTable(appts)}</div>
+    </div>`;
+}
+
+function filterAppts(q){
+  const filtered = q ? allAppts.filter(a=>(a.name||'').toLowerCase().includes(q.toLowerCase())||(a.email||'').toLowerCase().includes(q.toLowerCase())) : allAppts;
+  document.getElementById('appt-table-wrap').innerHTML = renderApptTable(filtered);
+}
+
+function renderApptTable(appts){
+  if(!appts||!appts.length) return `<div style="padding:32px;text-align:center;color:var(--muted);font-size:12px;">No appointments found.</div>`;
+  return `<div style="overflow-x:auto;">
+    <table class="appt-table">
+      <thead><tr><th>Name</th><th>Email</th><th>Date</th><th>Time</th><th>Duration</th><th>Status</th><th>GCal</th><th>Actions</th></tr></thead>
+      <tbody>
+        ${appts.map(a=>`<tr>
+          <td style="font-weight:600;">${esc(a.name)}</td>
+          <td style="color:var(--text2);">${esc(a.email||'—')}</td>
+          <td style="font-family:'JetBrains Mono',monospace;font-size:11px;">${a.date}</td>
+          <td style="font-weight:600;">${(a.time_start||'')} – ${(a.time_end||'')}</td>
+          <td style="color:var(--muted);">${a.duration_min||30}min</td>
+          <td><span class="badge badge-${a.status}">${a.status}</span></td>
+          <td>${a.gcal_event_id?`<span style="color:var(--sky);font-size:11px;" title="${esc(a.gcal_event_id)}">● Synced</span>`:`<button onclick="gcalSync(${a.id})" style="font-size:10px;padding:2px 7px;border-radius:5px;background:transparent;border:1px solid rgba(14,165,233,.3);color:var(--sky);cursor:pointer;">Sync</button>`}</td>
+          <td><div style="display:flex;gap:4px;">
+            ${a.status==='confirmed'?`
+              <button onclick="openReschedule(${a.id},'${a.date}')" class="btn btn-ghost btn-sm">Reschedule</button>
+              <button onclick="openCancel(${a.id},'${esc(a.name)}','${a.date}','${a.time_start||''}')" class="btn btn-danger btn-sm">Cancel</button>
+            `:'—'}
+          </div></td>
+        </tr>`).join('')}
+      </tbody>
+    </table></div>`;
+}
+
+/* ── NEW APPOINTMENT ── */
+async function renderNewAppointment(){
+  const el = document.getElementById('content');
+  el.innerHTML = `
+    <div style="max-width:640px;">
+      <h2 style="font-size:18px;font-weight:800;margin-bottom:20px;">Book New Appointment</h2>
+      <div class="card" style="padding:24px;">
+        <div class="form-grid" style="margin-bottom:14px;">
+          <div class="form-group"><label>Full Name *</label><input id="n-name" placeholder="Jane Smith"></div>
+          <div class="form-group"><label>Email</label><input id="n-email" type="email" placeholder="jane@example.com"></div>
+          <div class="form-group"><label>Phone</label><input id="n-phone" placeholder="+91 …"></div>
+          <div class="form-group"><label>Date *</label><input id="n-date" type="date" oninput="loadNewSlots()"></div>
+        </div>
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Available Time Slots</label>
+          <div id="new-slots" class="slots-grid"><div style="color:var(--muted);font-size:12px;grid-column:span 4;">Pick a date first</div></div>
+          <input type="hidden" id="n-time">
+        </div>
+        <div class="form-group" style="margin-bottom:20px;">
+          <label>Notes (optional)</label>
+          <textarea id="n-notes" rows="3" style="resize:vertical;" placeholder="Any special requirements…"></textarea>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-primary" onclick="bookNew()">Book Appointment</button>
+          <button class="btn btn-ghost" onclick="showPage('appointments')">Cancel</button>
+        </div>
+        <div id="new-result" style="margin-top:12px;font-size:12px;"></div>
+      </div>
+    </div>`;
+  const t = new Date(); t.setDate(t.getDate()+0);
+  document.getElementById('n-date').min = t.toISOString().slice(0,10);
+}
+
+async function loadNewSlots(){
+  const d = document.getElementById('n-date').value;
+  if(!d) return;
+  const el = document.getElementById('new-slots');
+  el.innerHTML = `<div style="color:var(--muted);font-size:12px;grid-column:span 4;">Loading…</div>`;
+  const data = await fetch(`/api/appointments/available/${currentBotId}?date=${d}`).then(r=>r.json()).catch(()=>({slots:[]}));
+  document.getElementById('n-time').value = '';
+  if(!data.slots?.length){ el.innerHTML=`<div style="color:var(--muted);font-size:12px;grid-column:span 4;">No slots available.</div>`; return; }
+  el.innerHTML = data.slots.map(s=>`<div class="slot-btn" onclick="selectSlot(this,'${s.start}')">${s.label}</div>`).join('');
+}
+function selectSlot(el,time){
+  document.querySelectorAll('#new-slots .slot-btn, #reschedule-slots .slot-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  const hid = el.closest('#modal-body, .modal-body') ? 'reschedule-time' : 'n-time';
+  document.getElementById(hid)?.setAttribute('value', time);
+  if(el.closest('.modal-body')) document.getElementById('reschedule-time').value = time;
+  else                          document.getElementById('n-time').value = time;
+}
+
+async function bookNew(){
+  const name=document.getElementById('n-name').value.trim(),
+        email=document.getElementById('n-email').value.trim(),
+        phone=document.getElementById('n-phone').value.trim(),
+        d=document.getElementById('n-date').value,
+        time=document.getElementById('n-time').value,
+        notes=document.getElementById('n-notes').value.trim(),
+        res=document.getElementById('new-result');
+  if(!name||!d||!time){ res.style.color='var(--red)'; res.textContent='Name, date and time are required.'; return; }
+  res.style.color='var(--muted)'; res.textContent='Booking…';
+  const r = await fetch('/api/appointments/book',{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify({bot_id:currentBotId,name,email,phone,date:d,time_start:time,notes})});
+  const data = await r.json();
+  if(data.status==='booked'){
+    res.style.color='var(--green)'; res.textContent='✓ '+data.message;
+    toast('Appointment booked!','success');
+    setTimeout(()=>showPage('appointments'),2000);
+  } else {
+    res.style.color='var(--red)'; res.textContent='✗ '+(data.msg||'Failed to book');
+  }
+}
+
+/* ── SETTINGS ── */
+async function renderSettings(){
+  const el = document.getElementById('content');
+  const s  = await fetch(`/api/appointments/settings/${currentBotId}`).then(r=>r.json()).catch(()=>({}));
+  const TZS = ['Asia/Kolkata','Asia/Dubai','Asia/Singapore','Asia/Tokyo','Europe/London',
+               'Europe/Paris','Europe/Berlin','America/New_York','America/Chicago',
+               'America/Denver','America/Los_Angeles','America/Sao_Paulo','Australia/Sydney','UTC'];
+  el.innerHTML = `
+    <div style="max-width:680px;">
+      <h2 style="font-size:18px;font-weight:800;margin-bottom:20px;">Scheduling Settings</h2>
+      <div class="card" style="padding:24px;">
+        <div class="form-grid" style="margin-bottom:16px;">
+          <div class="form-group">
+            <label>Slot Duration (minutes)</label>
+            <select id="s-duration">
+              ${[15,20,30,45,60,90,120].map(v=>`<option value="${v}" ${(s.slot_duration||30)==v?'selected':''}>${v} min</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Advance Booking (days)</label>
+            <input id="s-advance" type="number" value="${s.advance_days||14}" min="1" max="90">
+            <div class="hint">How far ahead users can book</div>
+          </div>
+          <div class="form-group">
+            <label>Work Start Hour</label>
+            <select id="s-start">
+              ${Array.from({length:24},(_,i)=>`<option value="${i}" ${(s.work_start||9)==i?'selected':''}>${i==0?'12 AM':i<12?i+' AM':i==12?'12 PM':(i-12)+' PM'}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Work End Hour</label>
+            <select id="s-end">
+              ${Array.from({length:24},(_,i)=>`<option value="${i}" ${(s.work_end||18)==i?'selected':''}>${i==0?'12 AM':i<12?i+' AM':i==12?'12 PM':(i-12)+' PM'}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Buffer Between Slots (min)</label>
+            <select id="s-buffer">
+              ${[0,5,10,15,20,30].map(v=>`<option value="${v}" ${(s.buffer_min||0)==v?'selected':''}>${v===0?'None':v+' min'}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Timezone</label>
+            <select id="s-tz">
+              ${TZS.map(tz=>`<option value="${tz}" ${(s.timezone||'Asia/Kolkata')===tz?'selected':''}>${tz}</option>`).join('')}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Min Notice (hours)</label>
+            <input id="s-notice" type="number" value="${s.min_notice_hours||2}" min="0" max="72">
+            <div class="hint">How soon before can users book</div>
+          </div>
+          <div class="form-group">
+            <label>Working Days</label>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;" id="workday-picker">
+              ${['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].map((d,i)=>{
+                const v=i+1, active=(s.work_days||'1,2,3,4,5').split(',').includes(String(v));
+                return `<label style="display:flex;align-items:center;gap:4px;font-size:11px;font-weight:600;cursor:pointer;"><input type="checkbox" value="${v}" ${active?'checked':''} style="accent-color:var(--accent);">${d}</label>`;
+              }).join('')}
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group" style="margin-bottom:14px;">
+          <label>Appointment Title Template</label>
+          <input id="s-title" value="${esc(s.title_template||'Appointment with {{name}}')}">
+          <div class="hint">Variables: {{name}} {{email}}</div>
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label>Chat Bot Confirmation Message</label>
+          <textarea id="s-confirm" rows="2" style="resize:vertical;">${esc(s.confirmation_msg||'Your appointment is confirmed for {{date}} at {{time}}.')}</textarea>
+          <div class="hint">Shown in chat widget after booking. Variables: {{date}} {{time}} {{name}}</div>
+        </div>
+        <div class="form-group" style="margin-bottom:16px;">
+          <label>Google Calendar ID</label>
+          <input id="s-gcal-id" value="${esc(s.gcal_id||'')}" placeholder="primary or your-calendar@group.calendar.google.com">
+          <div class="hint">Set to "primary" to use your default calendar, or paste a specific calendar ID</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:14px;margin-bottom:20px;flex-wrap:wrap;">
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="s-enabled" ${s.enabled!==0?'checked':''} style="accent-color:var(--accent);width:16px;height:16px;">
+            Scheduling enabled
+          </label>
+          <label style="display:flex;align-items:center;gap:6px;font-size:13px;font-weight:600;cursor:pointer;">
+            <input type="checkbox" id="s-sameday" ${s.allow_same_day?'checked':''} style="accent-color:var(--accent);width:16px;height:16px;">
+            Allow same-day bookings
+          </label>
+        </div>
+
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button class="btn btn-primary" onclick="saveSettings()">Save Settings</button>
+          <span id="settings-saved" style="font-size:12px;color:var(--green);display:none;">✓ Saved</span>
+        </div>
+      </div>
+    </div>`;
+}
+
+async function saveSettings(){
+  const workDays = [...document.querySelectorAll('#workday-picker input:checked')].map(i=>i.value).join(',');
+  const payload = {
+    enabled:          document.getElementById('s-enabled').checked?1:0,
+    slot_duration:    parseInt(document.getElementById('s-duration').value),
+    advance_days:     parseInt(document.getElementById('s-advance').value),
+    work_start:       parseInt(document.getElementById('s-start').value),
+    work_end:         parseInt(document.getElementById('s-end').value),
+    buffer_min:       parseInt(document.getElementById('s-buffer').value),
+    work_days:        workDays||'1,2,3,4,5',
+    timezone:         document.getElementById('s-tz').value,
+    min_notice_hours: parseInt(document.getElementById('s-notice').value||2),
+    allow_same_day:   document.getElementById('s-sameday').checked?1:0,
+    title_template:   document.getElementById('s-title').value,
+    confirmation_msg: document.getElementById('s-confirm').value,
+    gcal_id:          document.getElementById('s-gcal-id').value.trim(),
+  };
+  await fetch(`/api/appointments/settings/${currentBotId}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const el = document.getElementById('settings-saved');
+  el.style.display='inline'; setTimeout(()=>el.style.display='none',2500);
+  toast('Settings saved','success');
+}
+
+/* ── EMAIL TEMPLATES ── */
+async function renderEmailTemplates(){
+  const el = document.getElementById('content');
+  el.innerHTML = `<div style="text-align:center;padding:60px;color:var(--muted);">Loading…</div>`;
+  const tmpls = await fetch(`/api/appointments/email-templates?bot_id=${currentBotId}`).then(r=>r.json()).catch(()=>[]);
+  const typeLabels = {confirmation:'✅ Confirmation',cancellation:'❌ Cancellation',reschedule:'🔄 Reschedule',reminder:'⏰ Reminder'};
+  el.innerHTML = `
+    <div style="max-width:860px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:18px;font-weight:800;margin-bottom:4px;">Email Templates</h2>
+          <p style="font-size:12px;color:var(--muted);">Customise the emails sent for confirmations, cancellations, reschedules, and reminders.</p>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        ${tmpls.map(t=>`
+          <div class="card" style="padding:20px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;">
+              <div style="font-size:14px;font-weight:800;">${typeLabels[t.type]||t.type}</div>
+              <span style="font-size:10px;padding:2px 8px;border-radius:99px;background:${t.is_active?'rgba(16,185,129,.12)':'rgba(100,100,100,.12)'};color:${t.is_active?'var(--green)':'var(--muted)'};">${t.is_active?'Active':'Inactive'}</span>
+            </div>
+            <div style="font-size:12px;font-weight:600;color:var(--text2);margin-bottom:3px;">${esc(t.name)}</div>
+            <div style="font-size:11px;color:var(--muted);margin-bottom:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${esc(t.subject)}</div>
+            <div style="display:flex;gap:6px;">
+              <button class="btn btn-ghost btn-sm" onclick="openTmplEditor(${JSON.stringify(t).replace(/"/g,'&quot;')})">✏️ Edit</button>
+              <button class="btn btn-sky btn-sm" onclick="previewTmpl(${JSON.stringify(t).replace(/"/g,'&quot;')})">👁 Preview</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+      <div style="margin-top:16px;padding:14px 18px;background:var(--surface2);border-radius:10px;border:1px solid var(--border);font-size:12px;color:var(--text2);">
+        <strong>Variables you can use:</strong> <code style="font-size:11px;">{{name}}</code> <code style="font-size:11px;">{{date}}</code> <code style="font-size:11px;">{{time}}</code> <code style="font-size:11px;">{{duration}}</code> <code style="font-size:11px;">{{notes}}</code> <code style="font-size:11px;">{{email}}</code> <code style="font-size:11px;">{{phone}}</code>
+        <br><span style="margin-top:4px;display:block;">Conditional: <code style="font-size:11px;">{{#notes}}shown only if notes exist{{/notes}}</code></span>
+      </div>
+    </div>`;
+}
+
+function openTmplEditor(t){
+  document.getElementById('tmpl-modal-title').textContent = 'Edit: '+t.name;
+  document.getElementById('tmpl-id').value      = t.id||'';
+  document.getElementById('tmpl-type').value    = t.type||'';
+  document.getElementById('tmpl-name').value    = t.name||'';
+  document.getElementById('tmpl-subject').value = t.subject||'';
+  document.getElementById('tmpl-body').value    = t.html_body||'';
+  document.getElementById('tmpl-active').checked= !!t.is_active;
+  switchTmplTab('html', document.querySelector('.tmpl-tab-btn'));
+  document.getElementById('tmpl-modal').classList.add('open');
+}
+
+function switchTmplTab(tab, btn){
+  document.querySelectorAll('.tmpl-tab-btn').forEach(b=>b.classList.remove('active'));
+  if(btn) btn.classList.add('active');
+  document.getElementById('tmpl-html-panel').style.display    = tab==='html'?'block':'none';
+  document.getElementById('tmpl-preview-panel').style.display = tab==='preview'?'block':'none';
+  if(tab==='preview') refreshTmplPreview();
+}
+
+async function refreshTmplPreview(){
+  const html = document.getElementById('tmpl-body').value;
+  const data = await fetch('/api/appointments/email-templates/preview',{method:'POST',
+    headers:{'Content-Type':'application/json'},body:JSON.stringify({html_body:html})}).then(r=>r.json()).catch(()=>({html:''}));
+  const frame = document.getElementById('tmpl-preview-frame');
+  frame.srcdoc = data.html||'<p style="padding:20px;color:#666;">Preview unavailable</p>';
+}
+
+async function previewTmpl(t){
+  openTmplEditor(t);
+  setTimeout(()=>switchTmplTab('preview', document.querySelectorAll('.tmpl-tab-btn')[1]), 100);
+}
+
+async function saveTmpl(){
+  const payload = {
+    id:        document.getElementById('tmpl-id').value||null,
+    type:      document.getElementById('tmpl-type').value,
+    name:      document.getElementById('tmpl-name').value.trim(),
+    subject:   document.getElementById('tmpl-subject').value.trim(),
+    html_body: document.getElementById('tmpl-body').value,
+    is_active: document.getElementById('tmpl-active').checked?1:0,
+    bot_id:    currentBotId,
+  };
+  if(!payload.name||!payload.subject){ toast('Name and subject are required','error'); return; }
+  const r = await fetch('/api/appointments/email-templates',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  const d = await r.json();
+  if(d.status==='saved'){
+    closeModal('tmpl-modal');
+    toast('Template saved!','success');
+    renderEmailTemplates();
+  } else {
+    toast('Save failed','error');
+  }
+}
+
+/* ── GOOGLE CALENDAR ── */
+async function renderGCalSetup(){
+  const el   = document.getElementById('content');
+  const stat = await fetch('/api/appointments/gcal/status').then(r=>r.json()).catch(()=>({}));
+  const statusColor = {connected:'var(--green)',needs_auth:'var(--amber)',no_creds:'var(--red)',expired:'var(--amber)',invalid:'var(--red)',error:'var(--red)',unavailable:'var(--muted)'}[stat.status]||'var(--muted)';
+
+  el.innerHTML = `
+    <div style="max-width:680px;">
+      <h2 style="font-size:18px;font-weight:800;margin-bottom:6px;">Google Calendar Integration</h2>
+      <p style="font-size:12px;color:var(--muted);margin-bottom:20px;">Sync appointments to your Google Calendar automatically. Free — no billing required.</p>
+
+      <div style="display:flex;align-items:center;gap:10px;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;margin-bottom:20px;">
+        <span style="width:10px;height:10px;border-radius:50%;background:${statusColor};flex-shrink:0;display:inline-block;"></span>
+        <span style="font-size:13px;font-weight:600;">${stat.msg||stat.status||'Unknown'}</span>
+        ${stat.status==='connected'?`<button class="btn btn-ghost btn-sm" style="margin-left:auto;" onclick="gcalDisconnect()">Disconnect</button>`:''}
+      </div>
+
+      <div class="card" style="padding:22px;margin-bottom:16px;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:12px;">Setup Steps (5 minutes, free)</div>
+        <ol style="font-size:12px;color:var(--text2);line-height:2.2;padding-left:18px;">
+          <li>Go to <strong>console.cloud.google.com</strong> → Create / select a project</li>
+          <li>Search <strong>"Google Calendar API"</strong> → Enable it (free tier)</li>
+          <li>Go to <strong>Credentials</strong> → Create → <strong>OAuth 2.0 Client ID</strong> → Desktop app</li>
+          <li>Download the JSON file → rename it to <code style="font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px;">gcal_credentials.json</code></li>
+          <li>Place it in your <strong>project root folder</strong> (same folder as app2.py)</li>
+          <li>Click <strong>"Run Auth Flow"</strong> below → browser opens once → approve access</li>
+          <li>Done! <code style="font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px;">gcal_token.json</code> is saved automatically</li>
+        </ol>
+      </div>
+
+      <div class="card" style="padding:22px;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:14px;">Authentication</div>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:14px;">After placing <code style="font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px;">gcal_credentials.json</code> in your project folder, click below. This opens a browser window on the server machine — approve the Google login once.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="runGCalAuth(this)">🔑 Run Auth Flow (opens browser)</button>
+          <button class="btn btn-ghost" onclick="testGCal()">🔍 Test Connection</button>
+          ${stat.status==='connected'?`<button class="btn btn-danger" onclick="gcalDisconnect()">Disconnect</button>`:''}
+        </div>
+        <div id="gcal-result" style="margin-top:12px;font-size:12px;padding:0;"></div>
+      </div>
+
+      <div class="card" style="padding:22px;margin-top:16px;">
+        <div style="font-size:13px;font-weight:800;margin-bottom:10px;">Calendar ID</div>
+        <p style="font-size:12px;color:var(--text2);margin-bottom:12px;">Set your Calendar ID in <strong>Settings → Google Calendar ID</strong>. Use <code style="font-size:11px;background:var(--surface2);padding:1px 5px;border-radius:4px;">primary</code> for your default calendar, or paste a specific calendar ID from Google Calendar → Settings → Integrate calendar.</p>
+        <button class="btn btn-ghost btn-sm" onclick="showPage('settings')">→ Go to Settings</button>
+      </div>
+    </div>`;
+}
+
+async function runGCalAuth(btn){
+  btn.disabled=true; btn.textContent='Authenticating…';
+  const res=document.getElementById('gcal-result');
+  res.style.color='var(--muted)'; res.textContent='Opening browser on server machine…';
+  const r   = await fetch('/api/appointments/gcal/auth',{method:'POST'}).then(d=>d.json()).catch(()=>({status:'error',msg:'Request failed'}));
+  btn.disabled=false; btn.textContent='🔑 Run Auth Flow (opens browser)';
+  if(r.status==='ok'){
+    res.style.color='var(--green)'; res.textContent='✓ '+r.msg;
+    toast('Google Calendar connected!','success');
+    setTimeout(()=>renderGCalSetup(),1500);
+  } else {
+    res.style.color='var(--red)'; res.textContent='✗ '+r.msg;
+  }
+}
+
+async function testGCal(){
+  const res=document.getElementById('gcal-result');
+  res.style.color='var(--muted)'; res.textContent='Testing connection…';
+  const today=new Date().toISOString().slice(0,10);
+  const data=await fetch(`/api/appointments/available/${currentBotId}?date=${today}`).then(r=>r.json()).catch(()=>null);
+  if(data){
+    res.style.color='var(--green)'; res.textContent=`✓ Connected! ${data.slots?.length||0} slots available today.`;
+  } else {
+    res.style.color='var(--red)'; res.textContent='✗ Connection failed or GCal not set up yet.';
+  }
+}
+
+async function gcalDisconnect(){
+  if(!confirm('Disconnect Google Calendar? Future appointments will not sync.')) return;
+  await fetch('/api/appointments/gcal/disconnect',{method:'POST'});
+  toast('Google Calendar disconnected','success');
+  renderGCalSetup();
+}
+
+async function gcalSync(apptId){
+  const r = await fetch(`/api/appointments/gcal/sync/${apptId}`,{method:'POST'}).then(d=>d.json()).catch(()=>({status:'error'}));
+  if(r.status==='synced'){ toast('Synced to Google Calendar!','success'); showPage(currentPage); }
+  else toast('GCal sync failed — make sure GCal is connected in Google Calendar settings','error');
+}
+
+/* ── CANCEL ── */
+function openCancel(id, name, date, time){
+  selectedCancelId = id;
+  document.getElementById('cancel-appt-details').innerHTML =
+    `<strong>${esc(name)}</strong> — ${date} at ${time}`;
+  document.getElementById('cancel-modal').classList.add('open');
+}
+async function confirmCancel(){
+  const r = await fetch(`/api/appointments/cancel/${selectedCancelId}`,{method:'POST'});
+  const d = await r.json();
+  closeModal('cancel-modal');
+  if(d.status==='cancelled'){ toast('Appointment cancelled','success'); showPage(currentPage); }
+  else toast('Failed to cancel','error');
+}
+
+/* ── RESCHEDULE ── */
+function openReschedule(id, origDate){
+  selectedRescheduleId = id;
+  selectedRescheduleOrigDate = origDate;
+  document.getElementById('reschedule-date').value  = '';
+  document.getElementById('reschedule-time').value  = '';
+  document.getElementById('reschedule-slots').innerHTML = `<div style="color:var(--muted);font-size:12px;grid-column:span 4;">Pick a date first</div>`;
+  document.getElementById('reschedule-appt-info').textContent = `Appointment #${id} — current date: ${origDate}`;
+
+  // Allow today and beyond (including next day and future)
+  const today = new Date().toISOString().slice(0,10);
+  document.getElementById('reschedule-date').min = today;
+  document.getElementById('reschedule-date-hint').textContent = 'You can reschedule to today or any future date.';
+  document.getElementById('reschedule-modal').classList.add('open');
+}
+
+async function loadRescheduleSlots(){
+  const d   = document.getElementById('reschedule-date').value;
+  if(!d) return;
+  const el  = document.getElementById('reschedule-slots');
+  el.innerHTML = `<div style="color:var(--muted);font-size:12px;grid-column:span 4;">Loading…</div>`;
+  // Pass exclude_id so the appointment's own slot on same day appears as available
+  const excParam = (d === selectedRescheduleOrigDate) ? `&exclude_id=${selectedRescheduleId}` : '';
+  const data = await fetch(`/api/appointments/available/${currentBotId}?date=${d}${excParam}`).then(r=>r.json()).catch(()=>({slots:[]}));
+  document.getElementById('reschedule-time').value = '';
+  if(!data.slots?.length){
+    el.innerHTML = `<div style="color:var(--muted);font-size:12px;grid-column:span 4;">No available slots on ${d}. Try another date.</div>`;
+    return;
+  }
+  el.innerHTML = data.slots.map(s=>`<div class="slot-btn" onclick="selectRSlot(this,'${s.start}')" data-time="${s.start}">${s.label}</div>`).join('');
+}
+
+function selectRSlot(el, time){
+  document.querySelectorAll('#reschedule-slots .slot-btn').forEach(b=>b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('reschedule-time').value = time;
+}
+
+async function confirmReschedule(){
+  const date = document.getElementById('reschedule-date').value;
+  const time = document.getElementById('reschedule-time').value;
+  if(!date||!time){ toast('Please pick a date and a time slot','error'); return; }
+  const r = await fetch(`/api/appointments/reschedule/${selectedRescheduleId}`,{
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({date, time_start:time})
+  });
+  const d = await r.json();
+  closeModal('reschedule-modal');
+  if(d.status==='rescheduled'){
+    toast(`Rescheduled to ${date} at ${time} — notification sent!`,'success');
+    showPage(currentPage);
+  } else {
+    toast('✗ '+(d.msg||'Failed to reschedule'),'error');
+  }
+}
+</script>
+</body>
+</html>
