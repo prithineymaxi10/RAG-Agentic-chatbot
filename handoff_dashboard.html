@@ -1,0 +1,1290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Peersive · Handoff Inbox</title>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --font: 'Plus Jakarta Sans', sans-serif;
+  --bg:       #0a0a0f;
+  --surface:  #111118;
+  --surface2: #16161e;
+  --border:   #1e1e2a;
+  --border2:  #2a2a3a;
+  --text:     #f0f0f8;
+  --text2:    #9090b0;
+  --text3:    #52527a;
+  --accent:   #6366f1;
+  --accent2:  #818cf8;
+  --green:    #10b981;
+  --red:      #ef4444;
+  --amber:    #f59e0b;
+  --shadow:   0 2px 8px rgba(0,0,0,.5);
+}
+html.light {
+  --bg:       #f5f5f7; --surface:  #ffffff; --surface2: #f5f5f7;
+  --border:   #d2d2d7; --border2:  #b8b8bf; --text:     #1d1d1f;
+  --text2:    #424245; --text3:    #86868b; --accent:   #0066cc;
+  --green:    #1d8348; --red:      #d70015; --amber:    #b25000;
+  --shadow:   0 1px 3px rgba(0,0,0,.08);
+}
+html, body { height: 100%; background: var(--bg); color: var(--text); font-family: var(--font); overflow: hidden; }
+::-webkit-scrollbar { width: 4px; } ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+/* LAYOUT */
+#app { display: flex; flex-direction: column; height: 100vh; }
+
+/* TOPBAR */
+#topbar {
+  height: 52px; display: flex; align-items: center; gap: 12px;
+  padding: 0 20px; background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  box-shadow: var(--shadow); flex-shrink: 0; z-index: 10;
+  transition: background .25s, border-color .25s;
+}
+.tb-logo { font-size: 15px; font-weight: 800; background: linear-gradient(135deg,#a78bfa,#60a5fa); -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -.02em; }
+.tb-sep  { width: 1px; height: 20px; background: var(--border2); }
+.tb-title { font-size: 12px; font-weight: 600; color: var(--text2); letter-spacing: .04em; text-transform: uppercase; }
+.tb-badge { padding: 2px 8px; border-radius: 99px; font-size: 10px; font-weight: 700; background: rgba(239,68,68,.12); color: var(--red); }
+.tb-badge.online { background: rgba(16,185,129,.12); color: var(--green); }
+.tb-right { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+.tb-btn {
+  display: flex; align-items: center; gap: 5px; padding: 6px 14px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 9px; font-size: 11px; font-weight: 600;
+  color: var(--text2); cursor: pointer; font-family: var(--font);
+  transition: .15s;
+}
+.tb-btn:hover { border-color: var(--accent); color: var(--accent); }
+.tb-btn.primary { background: var(--accent); border-color: var(--accent); color: white; }
+.tb-btn.primary:hover { opacity: .9; }
+.tb-btn svg { width: 13px; height: 13px; }
+
+/* BOT SELECT */
+.tb-select {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 9px; padding: 6px 12px; font-size: 12px;
+  color: var(--text); font-family: var(--font); outline: none; cursor: pointer;
+}
+
+/* AVAIL DOT */
+#avail-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); display: inline-block; }
+
+/* MAIN */
+#main { display: flex; flex: 1; overflow: hidden; }
+
+/* SESSION LIST */
+#session-list {
+  width: 300px; flex-shrink: 0; border-right: 1px solid var(--border);
+  background: var(--surface); display: flex; flex-direction: column;
+  transition: background .25s;
+}
+#session-list-head {
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--border);
+}
+#session-list-head h3 { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--text3); }
+#session-tabs { display: flex; gap: 4px; margin-top: 10px; }
+.sess-tab {
+  flex: 1; padding: 5px; border-radius: 7px; font-size: 11px; font-weight: 600;
+  background: transparent; border: 1px solid var(--border2); color: var(--text3);
+  cursor: pointer; font-family: var(--font); transition: .15s; text-align: center;
+}
+.sess-tab.active { background: var(--accent); border-color: var(--accent); color: white; }
+#session-items { flex: 1; overflow-y: auto; }
+.session-item {
+  padding: 12px 16px; border-bottom: 1px solid var(--border);
+  cursor: pointer; transition: background .1s;
+  position: relative;
+}
+.session-item:hover { background: var(--surface2); }
+.session-item.active { background: rgba(99,102,241,.08); border-right: 2px solid var(--accent); }
+.si-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.si-name { font-size: 13px; font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px; }
+.si-time { font-size: 10px; color: var(--text3); flex-shrink: 0; }
+.si-preview { font-size: 11px; color: var(--text3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.si-badges { display: flex; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+.badge {
+  padding: 1px 7px; border-radius: 99px; font-size: 9px; font-weight: 700; letter-spacing: .04em;
+}
+.badge-pending  { background: rgba(239,68,68,.12);   color: var(--red);   }
+.badge-resolved { background: rgba(16,185,129,.12);  color: var(--green); }
+.badge-unread   { background: var(--accent); color: white; min-width: 16px; text-align: center; }
+.badge-lead     { background: rgba(245,158,11,.12); color: var(--amber); }
+.badge-score    { background: rgba(99,102,241,.12); color: var(--accent); }
+.si-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+/* CHAT PANEL */
+#chat-panel {
+  flex: 1; display: flex; flex-direction: column; overflow: hidden;
+  background: var(--bg); transition: background .25s;
+}
+#chat-panel-header {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; gap: 12px;
+  background: var(--surface); flex-shrink: 0;
+}
+#cp-info { flex: 1; min-width: 0; }
+#cp-name { font-size: 15px; font-weight: 700; color: var(--text); }
+#cp-meta { font-size: 11px; color: var(--text3); margin-top: 2px; }
+#cp-actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+#chat-messages-op {
+  flex: 1; overflow-y: auto;
+  padding: 16px 20px; display: flex; flex-direction: column; gap: 10px;
+}
+
+/* Message bubbles */
+.msg-row { display: flex; flex-direction: column; max-width: 75%; }
+.msg-row.user  { align-self: flex-start; }
+.msg-row.agent { align-self: flex-end; }
+.msg-row.bot   { align-self: flex-start; opacity: .7; }
+.msg-row.history { opacity: .55; }
+.msg-label { font-size: 9.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--text3); margin-bottom: 3px; }
+.msg-row.user  .msg-label { color: var(--text3); }
+.msg-row.agent .msg-label { color: var(--accent); text-align: right; }
+.msg-bubble {
+  padding: 9px 13px; border-radius: 14px; font-size: 13px; line-height: 1.5;
+  word-break: break-word;
+}
+.msg-row.user  .msg-bubble { background: var(--surface); border: 1px solid var(--border2); color: var(--text); border-radius: 14px 14px 14px 3px; }
+.msg-row.agent .msg-bubble { background: var(--accent); color: white; border-radius: 14px 14px 3px 14px; }
+.msg-row.bot   .msg-bubble { background: var(--surface2); border: 1px solid var(--border); color: var(--text2); border-radius: 14px 14px 14px 3px; font-size: 12px; }
+.msg-row.note  .msg-bubble { background: rgba(245,158,11,.08); border: 1px solid rgba(245,158,11,.2); color: var(--amber); font-style: italic; font-size: 12px; border-radius: 8px; }
+.msg-row.note .msg-label { color: var(--amber); }
+.msg-time { font-size: 9.5px; color: var(--text3); margin-top: 3px; }
+.msg-row.agent .msg-time { text-align: right; }
+
+/* Typing indicator */
+#op-typing-indicator { display: none; padding: 0 20px 8px; font-size: 11px; color: var(--text3); font-style: italic; }
+#op-typing-indicator.show { display: block; }
+
+/* Input area */
+#chat-input-area { flex-shrink: 0; border-top: 1px solid var(--border); background: var(--surface); }
+#input-toolbar {
+  display: flex; align-items: center; gap: 6px;
+  padding: 8px 16px 0; border-bottom: 1px solid var(--border);
+}
+.it-btn {
+  padding: 4px 10px; border-radius: 6px; font-size: 11px; font-weight: 600;
+  background: transparent; border: 1px solid var(--border2); color: var(--text3);
+  cursor: pointer; font-family: var(--font); transition: .15s;
+}
+.it-btn:hover { border-color: var(--accent); color: var(--accent); }
+.it-btn.active { background: rgba(245,158,11,.1); border-color: var(--amber); color: var(--amber); }
+#input-main { display: flex; align-items: flex-end; gap: 10px; padding: 10px 16px 14px; }
+#agent-input {
+  flex: 1; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 12px; padding: 10px 14px; color: var(--text);
+  font-size: 13px; outline: none; font-family: var(--font);
+  resize: none; min-height: 42px; max-height: 120px; line-height: 1.5;
+  transition: border-color .15s;
+}
+#agent-input:focus { border-color: var(--accent); }
+#agent-input::placeholder { color: var(--text3); }
+#send-reply-btn {
+  width: 40px; height: 40px; border-radius: 11px;
+  background: var(--accent); border: none; color: white;
+  display: flex; align-items: center; justify-content: center;
+  cursor: pointer; flex-shrink: 0; transition: .15s;
+}
+#send-reply-btn:hover { opacity: .85; transform: scale(1.04); }
+#send-reply-btn svg { width: 16px; height: 16px; }
+
+/* Canned responses dropdown */
+#canned-dropdown {
+  display: none; position: absolute; bottom: 100%; left: 0; right: 0;
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,.3);
+  max-height: 240px; overflow-y: auto; z-index: 100;
+}
+#canned-dropdown.show { display: block; }
+.canned-item {
+  padding: 9px 14px; cursor: pointer; transition: background .1s;
+  border-bottom: 1px solid var(--border);
+}
+.canned-item:last-child { border-bottom: none; }
+.canned-item:hover { background: var(--surface2); }
+.canned-shortcut { font-size: 10px; font-weight: 700; color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+.canned-text { font-size: 12px; color: var(--text2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* Right sidebar - user profile */
+#right-panel {
+  width: 260px; flex-shrink: 0; border-left: 1px solid var(--border);
+  background: var(--surface); overflow-y: auto;
+  transition: width .3s, background .25s;
+}
+#right-panel.collapsed { width: 0; overflow: hidden; }
+.rp-section { padding: 14px 16px; border-bottom: 1px solid var(--border); }
+.rp-title { font-size: 9.5px; font-weight: 800; text-transform: uppercase; letter-spacing: .1em; color: var(--text3); margin-bottom: 10px; }
+.rp-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.rp-label { font-size: 10.5px; color: var(--text3); min-width: 50px; flex-shrink: 0; }
+.rp-value { font-size: 12px; color: var(--text); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-value a { color: var(--accent); text-decoration: none; }
+.score-bar { flex: 1; height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; }
+.score-fill { height: 100%; border-radius: 99px; transition: width .6s; }
+
+/* Notes textarea */
+#note-input {
+  width: 100%; background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: 9px; padding: 8px 10px; color: var(--amber);
+  font-size: 12px; resize: none; outline: none; font-family: var(--font);
+  height: 72px; line-height: 1.5; margin-bottom: 8px;
+}
+#note-input::placeholder { color: var(--text3); }
+.save-note-btn {
+  width: 100%; padding: 7px; background: rgba(245,158,11,.1); border: 1px solid rgba(245,158,11,.25);
+  border-radius: 8px; color: var(--amber); font-size: 11px; font-weight: 700;
+  cursor: pointer; font-family: var(--font); transition: .15s;
+}
+.save-note-btn:hover { background: rgba(245,158,11,.2); }
+
+/* EMPTY STATE */
+#empty-chat {
+  flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  color: var(--text3); text-align: center; padding: 40px;
+}
+#empty-chat svg { width: 48px; height: 48px; margin-bottom: 16px; opacity: .3; }
+#empty-chat h3 { font-size: 15px; font-weight: 600; color: var(--text2); margin-bottom: 6px; }
+#empty-chat p  { font-size: 12px; line-height: 1.6; }
+
+/* NOTIFICATION TOAST */
+#notif-toast {
+  position: fixed; top: 60px; right: 20px;
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 12px; padding: 12px 16px; box-shadow: 0 8px 32px rgba(0,0,0,.4);
+  display: none; align-items: center; gap: 10px; z-index: 999;
+  font-size: 13px; font-weight: 500; color: var(--text);
+  animation: toastIn .3s cubic-bezier(.16,1,.3,1);
+  max-width: 320px;
+}
+#notif-toast.show { display: flex; }
+@keyframes toastIn { from{transform:translateX(60px);opacity:0} to{transform:translateX(0);opacity:1} }
+.nt-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:.25} }
+.blink { animation: blink 1.2s infinite; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOPBAR -->
+  <div id="topbar">
+    <span class="tb-logo">Peersive</span>
+    <span class="tb-sep"></span>
+    <span class="tb-title">Handoff Inbox</span>
+    <span class="tb-badge" id="pending-badge">0 pending</span>
+
+    <div style="display:flex;align-items:center;gap:8px;margin-left:16px;">
+      <span style="font-size:11px;color:var(--text3);">Bot:</span>
+      <select class="tb-select" id="bot-select" onchange="onBotChange()">
+        <option value="">Loading...</option>
+      </select>
+    </div>
+
+    <div class="tb-right">
+      <div id="avail-toggle" onclick="cycleAvail()" style="display:flex;align-items:center;gap:6px;padding:6px 12px;background:var(--surface2);border:1px solid var(--border2);border-radius:9px;cursor:pointer;transition:.15s;">
+        <span id="avail-dot"></span>
+        <span id="avail-label" style="font-size:11px;color:var(--text);font-weight:600;">Online</span>
+      </div>
+      <button class="tb-btn" onclick="toggleTheme()" id="theme-btn" title="Toggle theme">
+        <svg id="theme-icon" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="4"/>
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+        </svg>
+      </button>
+      <button class="tb-btn" onclick="toggleRightPanel()">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width:13px;height:13px;"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+        Profile
+      </button>
+      <a href="/agents" class="tb-btn" onclick="sessionStorage.setItem('openTab','automate')" title="Email Templates">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width:13px;height:13px;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+        Email Templates
+      </a>
+      <a href="/" class="tb-btn">
+        <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width:13px;height:13px;"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        Dashboard
+      </a>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div id="main">
+
+    <!-- SESSION LIST -->
+    <div id="session-list">
+      <div id="session-list-head">
+        <h3>Sessions</h3>
+        <div id="session-tabs">
+          <button class="sess-tab active" onclick="filterSessions('pending')">Pending</button>
+          <button class="sess-tab" onclick="filterSessions('all')">All</button>
+          <button class="sess-tab" onclick="filterSessions('resolved')">Resolved</button>
+        </div>
+      </div>
+      <div id="session-items">
+        <div style="padding:32px 16px;text-align:center;color:var(--text3);font-size:12px;">Loading sessions…</div>
+      </div>
+    </div>
+
+    <!-- CHAT PANEL -->
+    <div id="chat-panel">
+      <div id="empty-chat">
+        <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+          <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+        </svg>
+        <h3>Select a session</h3>
+        <p>Choose a pending handoff from the list to start chatting with the user.</p>
+      </div>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div id="right-panel">
+      <div class="rp-section">
+        <div class="rp-title" style="display:flex;align-items:center;justify-content:space-between;">
+          User Profile
+          <button onclick="if(currentSession) loadUserProfile(currentSession, 0)" 
+            style="font-size:10px;padding:2px 8px;border-radius:6px;background:transparent;border:1px solid var(--border2);color:var(--text3);cursor:pointer;font-family:var(--font);"
+            title="Reload user info">↻</button>
+        </div>
+        <div id="rp-user-info">
+          <div style="font-size:12px;color:var(--text3);">No session selected.</div>
+        </div>
+      </div>
+
+      <!-- SEND EMAIL -->
+      <div class="rp-section">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
+          <div style="font-size:9.5px;font-weight:800;text-transform:uppercase;letter-spacing:.1em;color:var(--text3);">Send Email</div>
+          <button onclick="preloadEmailTemplates()" title="Refresh templates"
+            style="font-size:10px;padding:1px 7px;background:transparent;border:1px solid var(--border2);border-radius:5px;color:var(--text3);cursor:pointer;">↻ Sync</button>
+        </div>
+        <button id="email-compose-btn" onclick="toggleEmailPanel()"
+          style="width:100%;padding:10px 14px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;border:none;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);display:flex;align-items:center;justify-content:center;gap:8px;transition:.15s;"
+          onmouseover="this.style.opacity='.85'" onmouseout="this.style.opacity='1'">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width:15px;height:15px;flex-shrink:0;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          ✉ Compose Email
+        </button>
+        <div id="email-panel" style="display:none;margin-top:12px;">
+          <div style="margin-bottom:8px;">
+            <label style="font-size:10px;font-weight:600;color:var(--text3);display:block;margin-bottom:3px;">To</label>
+            <input id="email-to" placeholder="auto-filled from user profile"
+              style="width:100%;padding:7px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;color:var(--text);font-size:12px;box-sizing:border-box;">
+          </div>
+          <div style="margin-bottom:8px;">
+            <label style="font-size:10px;font-weight:600;color:var(--text3);display:block;margin-bottom:3px;">Template</label>
+            <select id="email-template-select" onchange="fillFromTemplate()"
+              style="width:100%;padding:7px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;color:var(--text);font-size:12px;">
+              <option value="">— blank / custom —</option>
+            </select>
+          </div>
+          <div style="margin-bottom:8px;">
+            <label style="font-size:10px;font-weight:600;color:var(--text3);display:block;margin-bottom:3px;">Subject</label>
+            <input id="email-subject" placeholder="Subject line"
+              style="width:100%;padding:7px 10px;background:var(--surface2);border:1px solid var(--border2);border-radius:7px;color:var(--text);font-size:12px;box-sizing:border-box;">
+          </div>
+          <div style="margin-bottom:10px;">
+            <label style="font-size:10px;font-weight:600;color:var(--text3);display:block;margin-bottom:3px;">Message</label>
+            <div style="display:flex;gap:3px;padding:4px 6px;background:var(--surface);border:1px solid var(--border2);border-radius:6px 6px 0 0;">
+              <button type="button" onclick="document.execCommand('bold'); syncHDEmail()" style="padding:2px 8px;background:var(--surface2);border:1px solid var(--border2);border-radius:4px;font-size:13px;font-weight:700;cursor:pointer;color:var(--text);">B</button>
+              <button type="button" onclick="document.execCommand('italic'); syncHDEmail()" style="padding:2px 8px;background:var(--surface2);border:1px solid var(--border2);border-radius:4px;font-size:13px;font-style:italic;cursor:pointer;color:var(--text);">I</button>
+              <button type="button" onclick="document.execCommand('underline'); syncHDEmail()" style="padding:2px 8px;background:var(--surface2);border:1px solid var(--border2);border-radius:4px;font-size:13px;text-decoration:underline;cursor:pointer;color:var(--text);">U</button>
+            </div>
+            <div id="email-body-editor" contenteditable="true" oninput="syncHDEmail()"
+              style="min-height:90px;padding:8px;background:white;border:1px solid var(--border2);border-top:none;border-radius:0 0 6px 6px;color:#1a1a1a;font-size:13px;font-family:Georgia,serif;line-height:1.7;outline:none;"></div>
+            <textarea id="email-body" style="display:none;"></textarea>
+          </div>
+          <div style="display:flex;gap:6px;">
+            <button onclick="sendEmailNow()"
+              style="flex:1;padding:9px;background:linear-gradient(135deg,var(--accent),var(--accent2));color:white;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;font-family:var(--font);">
+              Send ✉
+            </button>
+            <button onclick="document.getElementById('email-panel').style.display='none';document.getElementById('email-compose-btn').style.display='flex';"
+              style="padding:9px 14px;background:transparent;border:1px solid var(--border2);border-radius:8px;font-size:12px;color:var(--muted);cursor:pointer;">
+              Cancel
+            </button>
+          </div>
+          <div id="email-send-result" style="font-size:11px;margin-top:6px;"></div>
+        </div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-title">Lead Score</div>
+        <div id="rp-lead" style="font-size:12px;color:var(--text3);">—</div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-title">Internal Notes</div>
+        <textarea id="note-input" placeholder="Add a private note… (not shown to user)"></textarea>
+        <button class="save-note-btn" onclick="saveNote()">Save Note</button>
+        <div id="notes-list" style="margin-top:8px;display:flex;flex-direction:column;gap:6px;"></div>
+      </div>
+      <div class="rp-section">
+        <div class="rp-title">Canned Responses</div>
+        <div id="rp-canned" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--text3);">Loading…</div>
+      </div>
+
+    </div>
+
+  </div>
+</div>
+
+<!-- NOTIFICATION TOAST -->
+<div id="notif-toast">
+  <span class="nt-dot" style="background:var(--accent);"></span>
+  <span id="notif-text"></span>
+</div>
+
+<script>
+'use strict';
+
+let currentBotId  = '';
+let currentSession = null;  // full session object
+let allSessions   = [];
+let sessionFilter = 'pending';
+let sessionSSE    = {};     // sessionId -> EventSource
+let sessionPoll   = {};     // sessionId -> interval (fallback)
+let cannedData    = [];
+let availStatus   = 'online';
+let rightOpen     = true;
+let noteMode      = false;
+
+// ── INIT ─────────────────────────────────────────────────────────────────────
+async function init() {
+  initTheme();
+  await loadBots();
+  startSessionPoll();
+  preloadEmailTemplates(); // load templates in background so compose is instant
+  if (Notification.permission === 'default') Notification.requestPermission().catch(() => {});
+}
+
+// ── THEME ────────────────────────────────────────────────────────────────────
+function initTheme() {
+  const saved = localStorage.getItem('peersive_theme');
+  const dark  = saved ? saved === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (!dark) { document.documentElement.classList.add('light'); updateThemeIcon(true); }
+}
+function toggleTheme() {
+  const light = document.documentElement.classList.toggle('light');
+  localStorage.setItem('peersive_theme', light ? 'light' : 'dark');
+  updateThemeIcon(light);
+}
+function updateThemeIcon(isLight) {
+  const ic = document.getElementById('theme-icon');
+  if (!ic) return;
+  ic.innerHTML = isLight
+    ? '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'
+    : '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>';
+}
+
+// ── AVAILABILITY ──────────────────────────────────────────────────────────────
+const AVAIL = { online: ['#2fd680','Online'], away: ['#f5c842','Away'], offline: ['#86868b','Offline'] };
+function cycleAvail() {
+  const keys = Object.keys(AVAIL);
+  availStatus = keys[(keys.indexOf(availStatus) + 1) % keys.length];
+  updateAvailUI();
+  if (currentBotId) {
+    fetch(`/api/agent/availability/${currentBotId}`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ email: 'operator', status: availStatus })
+    }).catch(() => {});
+  }
+}
+function updateAvailUI() {
+  const [color, label] = AVAIL[availStatus];
+  document.getElementById('avail-dot').style.background  = color;
+  document.getElementById('avail-label').textContent = label;
+}
+
+// ── BOTS ──────────────────────────────────────────────────────────────────────
+async function loadBots() {
+  try {
+    const bots = await (await fetch('/api/bots')).json();
+    const sel  = document.getElementById('bot-select');
+    sel.innerHTML = bots.map(b => `<option value="${b.id}">${b.name || b.id}</option>`).join('');
+    currentBotId = sel.value;
+    if (currentBotId) { await loadSessions(); await loadCanned(); }
+  } catch(_) {}
+}
+function onBotChange() {
+  currentBotId = document.getElementById('bot-select').value;
+  currentSession = null;
+  resetChatPanel();
+  loadSessions();
+  loadCanned();
+}
+
+// ── SESSIONS ─────────────────────────────────────────────────────────────────
+async function loadSessions() {
+  if (!currentBotId) return;
+  try {
+    const sessions = await (await fetch(`/api/agent/handoff/sessions/${currentBotId}`)).json();
+    const prev = allSessions.map(s => s.session_id);
+    allSessions = sessions;
+
+    // Notify on new pending and auto-open it
+    const newPending = sessions.filter(s => s.status === 'pending' && !prev.includes(s.session_id));
+    if (newPending.length > 0) {
+      notify(`New handoff: ${newPending[0].user_name_from_info || newPending[0].session_id.slice(0,12)}`);
+      if (Notification.permission === 'granted') {
+        new Notification('New handoff request', { body: `Trigger: "${newPending[0].trigger_word}"` });
+      }
+      // Auto-open the newest pending session so operator sees it immediately
+      // with correct user profile data
+      openSession(newPending[0].session_id);
+    }
+
+    const pending = sessions.filter(s => s.status === 'pending').length;
+    const badge   = document.getElementById('pending-badge');
+    badge.textContent = `${pending} pending`;
+    badge.className   = pending > 0 ? 'tb-badge blink' : 'tb-badge online';
+
+    renderSessionList();
+  } catch(_) {}
+}
+
+function startSessionPoll() {
+  setInterval(() => { if (currentBotId) loadSessions(); }, 4000);
+}
+
+function filterSessions(f) {
+  sessionFilter = f;
+  document.querySelectorAll('.sess-tab').forEach((t, i) => {
+    t.classList.toggle('active', ['pending','all','resolved'][i] === f);
+  });
+  renderSessionList();
+}
+
+function renderSessionList() {
+  const items = document.getElementById('session-items');
+  const list  = sessionFilter === 'all' ? allSessions
+              : allSessions.filter(s => s.status === sessionFilter);
+
+  if (!list.length) {
+    items.innerHTML = `<div style="padding:32px 16px;text-align:center;color:var(--text3);font-size:12px;">No ${sessionFilter} sessions.</div>`;
+    return;
+  }
+
+  items.innerHTML = list.map(s => {
+    const name    = s.user_name_from_info || s.user_name || `Session ${s.session_id.slice(-8)}`;
+    const time    = fmtTime(s.triggered_at);
+    const isAct   = currentSession?.session_id === s.session_id;
+    const score   = s.lead_score;
+    return `
+    <div class="session-item ${isAct ? 'active' : ''}" onclick="openSession('${s.session_id}')">
+      <div class="si-top">
+        <span class="si-dot" style="background:${s.status==='pending'?'var(--red)':'var(--green)'};${s.status==='pending'?'animation:blink 1s infinite;':''}"></span>
+        <span class="si-name">${esc(name)}</span>
+        <span class="si-time">${time}</span>
+      </div>
+      <div class="si-preview">Trigger: "${esc(s.trigger_word)}"</div>
+      <div class="si-badges">
+        <span class="badge ${s.status === 'pending' ? 'badge-pending' : 'badge-resolved'}">${s.status}</span>
+        ${s.unread_count > 0 ? `<span class="badge badge-unread">${s.unread_count}</span>` : ''}
+        ${score ? `<span class="badge badge-lead">Lead ${score}</span>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── OPEN SESSION ──────────────────────────────────────────────────────────────
+async function openSession(sid) {
+  const session = allSessions.find(s => s.session_id === sid);
+  if (!session) return;
+  currentSession = session;
+  renderSessionList();
+  buildChatPanel(session);
+  loadUserProfile(session);
+  loadNotes(session);
+  await loadMessages(sid);
+  startSessionSSE(sid);
+  // Pre-load email templates so the dropdown is ready when compose is clicked
+  preloadEmailTemplates();
+}
+
+async function preloadEmailTemplates() {
+  try {
+    // Fetch all templates — bot_id=all returns everything
+    const templates = await fetch('/api/email/templates?bot_id=all')
+      .then(r => r.json()).catch(() => []);
+    emailTemplatesCache = templates;
+
+    // Update dropdown if already open
+    rebuildTemplateDropdown();
+    if (emailTemplatesCache.length) {
+      // Silently update — no toast on background load
+    }
+  } catch(_) {}
+}
+
+function rebuildTemplateDropdown() {
+  const sel = document.getElementById('email-template-select');
+  if (!sel) return;
+  const groups = {
+    'manual':     { label: '🖐 Manual', items: [] },
+    'handoff':    { label: '🔔 On Handoff', items: [] },
+    'resolved':   { label: '✅ On Resolved', items: [] },
+    'lead_score': { label: '🔥 Lead Score', items: [] },
+    'welcome':    { label: '👋 Welcome', items: [] },
+  };
+  emailTemplatesCache.forEach(t => {
+    const g = groups[t.trigger_type] || groups['manual'];
+    g.items.push(t);
+  });
+  let html = '<option value="">— select a template —</option>';
+  for (const [, g] of Object.entries(groups)) {
+    if (!g.items.length) continue;
+    html += `<optgroup label="${g.label}">`;
+    g.items.forEach(t => { html += `<option value="${t.id}">${esc(t.name)}</option>`; });
+    html += '</optgroup>';
+  }
+  if (!emailTemplatesCache.length) {
+    html = '<option value="">No templates — go to Agents → ✉ Automate</option>';
+  }
+  sel.innerHTML = html;
+}
+
+function buildChatPanel(session) {
+  const name   = session.user_name_from_info || session.user_name || `Session ${session.session_id.slice(-8)}`;
+  const isOpen = session.status === 'pending';
+
+  document.getElementById('chat-panel').innerHTML = `
+    <div id="chat-panel-header">
+      <div id="cp-info">
+        <div id="cp-name">${esc(name)}</div>
+        <div id="cp-meta">Trigger: "${esc(session.trigger_word)}" · ${fmtTime(session.triggered_at)} · ${session.session_id.slice(0,20)}</div>
+      </div>
+      <div id="cp-actions">
+        ${isOpen ? `
+        <button class="tb-btn" onclick="openEmailCompose()" style="border-color:var(--accent);color:var(--accent);" title="Send email to user">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width:13px;height:13px;"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+          ✉ Email
+        </button>
+        <button class="tb-btn" onclick="resolveSession('${session.session_id}')" style="border-color:var(--green);color:var(--green);">
+          <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="width:13px;height:13px;"><path d="M20 6 9 17l-5-5"/></svg>
+          Resolve
+        </button>` : '<span style="font-size:11px;color:var(--green);font-weight:600;padding:6px 12px;">Resolved</span>'}
+      </div>
+    </div>
+    <div id="chat-messages-op"></div>
+    <div id="op-typing-indicator">User is typing…</div>
+    ${isOpen ? `
+    <div id="chat-input-area" style="position:relative;">
+      <div id="canned-dropdown"></div>
+      <div id="input-toolbar">
+        <button class="it-btn" onclick="toggleNoteMode()" id="note-mode-btn">Internal Note</button>
+        <button class="it-btn" onclick="toggleCanned()">Canned</button>
+        <span style="font-size:11px;color:var(--text3);margin-left:auto;">Enter to send · Shift+Enter new line</span>
+      </div>
+      <div id="input-main">
+        <textarea id="agent-input" placeholder="Reply as agent… or /shortcut for canned response" rows="2"
+          oninput="handleAgentInput(this)"
+          onkeydown="handleAgentKey(event)"></textarea>
+        <button id="send-reply-btn" onclick="sendReply()">
+          <svg fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+            <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+          </svg>
+        </button>
+      </div>
+    </div>` : ''}
+  `;
+
+  setTimeout(() => document.getElementById('agent-input')?.focus(), 100);
+}
+
+// ── MESSAGES ──────────────────────────────────────────────────────────────────
+async function loadMessages(sid) {
+  try {
+    const msgs = await (await fetch(`/api/agent/handoff/messages/${sid}`)).json();
+    renderMessages(msgs);
+  } catch(_) {}
+}
+
+function renderMessages(msgs) {
+  const el = document.getElementById('chat-messages-op');
+  if (!el) return;
+  const wasBottom = el.scrollTop + el.clientHeight >= el.scrollHeight - 30;
+
+  el.innerHTML = msgs.map(m => {
+    const isHistory = m.source === 'history';
+    const rowClass  = `msg-row ${m.role} ${isHistory ? 'history' : ''}`;
+    const label     = m.role === 'user' ? 'User'
+                    : m.role === 'agent' ? 'You (Agent)'
+                    : m.role === 'bot' ? 'Bot'
+                    : 'Agent';
+
+    // Render image bubble — image_data is a base64 data URL from the DB.
+    // We check both the image_data field AND the '[image]' sentinel in message.
+    let bubbleContent = '';
+    const hasImage = m.image_data && m.image_data.length > 100 && m.image_data.startsWith('data:');
+    const isImageMsg = m.message === '[image]' || m.message === '';
+
+    if (hasImage) {
+      // Build the image element
+      const imgEl = `<img src="${m.image_data}"
+        style="max-width:240px;max-height:200px;border-radius:10px;display:block;
+               object-fit:contain;cursor:pointer;border:1px solid var(--border2);"
+        onclick="window.open(this.src,'_blank')"
+        alt="User image"
+        onerror="this.style.display='none';this.nextSibling&&(this.nextSibling.style.display='inline')">
+        <span style="display:none;font-size:11px;color:var(--text3);">[image failed to load]</span>`;
+      // If there's also a text message (besides '[image]'), show both
+      if (!isImageMsg) {
+        bubbleContent = `<div style="margin-bottom:6px;">${esc(m.message)}</div>${imgEl}`;
+      } else {
+        bubbleContent = imgEl;
+      }
+    } else if (m.message && m.message !== '[image]') {
+      bubbleContent = esc(m.message);
+    } else if (m.message === '[image]') {
+      // image_data missing from API but message says [image] — show placeholder
+      bubbleContent = `<div style="display:flex;align-items:center;gap:8px;padding:6px 0;color:var(--text3);">
+        <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        <span style="font-size:11px;">Image (reload to view)</span>
+      </div>`;
+    } else {
+      bubbleContent = esc(m.message || '');
+    }
+
+    return `
+    <div class="${rowClass}">
+      <div class="msg-label">${label}${isHistory ? ' · history' : ''}</div>
+      <div class="msg-bubble">${bubbleContent}</div>
+      <div class="msg-time">${fmtTime(m.timestamp)}</div>
+    </div>`;
+  }).join('');
+
+  if (wasBottom || msgs.length < 5) el.scrollTop = el.scrollHeight;
+}
+
+function appendMessage(role, message, timestamp, imageData) {
+  const el = document.getElementById('chat-messages-op');
+  if (!el) return;
+  const label = role === 'user' ? 'User' : role === 'agent' ? 'You (Agent)' : 'Bot';
+  let bubbleContent = '';
+  if (imageData && imageData.length > 100 && imageData.startsWith('data:')) {
+    const imgEl = `<img src="${imageData}"
+      style="max-width:240px;max-height:200px;border-radius:10px;display:block;
+             object-fit:contain;cursor:pointer;border:1px solid var(--border2);"
+      onclick="window.open(this.src,'_blank')" alt="User image"
+      onerror="this.style.display='none'">`;
+    bubbleContent = (message && message !== '[image]')
+      ? `<div style="margin-bottom:6px;">${esc(message)}</div>${imgEl}`
+      : imgEl;
+  } else {
+    bubbleContent = esc(message || '');
+  }
+  const div = document.createElement('div');
+  div.className = `msg-row ${role}`;
+  div.innerHTML = `
+    <div class="msg-label">${label}</div>
+    <div class="msg-bubble">${bubbleContent}</div>
+    <div class="msg-time">${fmtTime(timestamp || new Date().toISOString())}</div>
+  `;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+// ── SSE PER SESSION ───────────────────────────────────────────────────────────
+function startSessionSSE(sid) {
+  // Stop existing
+  if (sessionSSE[sid]) { sessionSSE[sid].close(); delete sessionSSE[sid]; }
+  if (sessionPoll[sid]) { clearInterval(sessionPoll[sid]); delete sessionPoll[sid]; }
+
+  // Connect to the same SSE stream the user widget uses.
+  // The operator listens for "user_message" events pushed by handoff_user_message().
+  // This means images arrive instantly — no polling lag.
+  if (typeof EventSource !== 'undefined') {
+    const es = new EventSource(`/api/agent/handoff/stream/${sid}`);
+    sessionSSE[sid] = es;
+
+    es.addEventListener('user_message', e => {
+      try {
+        const d = JSON.parse(e.data);
+        if (currentSession?.session_id !== sid) return;
+        // Append the message directly with image_data if present
+        appendMessage(d.role || 'user', d.message || '', d.timestamp, d.image_data || '');
+        if (!document.hasFocus()) notify('New message from user');
+      } catch(_) {}
+    });
+
+    es.addEventListener('message', e => {
+      // 'message' events are agent→user direction — ignore on operator side
+    });
+
+    es.onerror = () => {
+      // SSE failed — fall back to polling
+      es.close();
+      delete sessionSSE[sid];
+      startPollFallback(sid);
+    };
+  } else {
+    startPollFallback(sid);
+  }
+
+  // Polling fallback — also runs as a safety net even when SSE is active,
+  // to catch any messages that may have been missed during reconnects.
+  startPollFallback(sid);
+}
+
+function startPollFallback(sid) {
+  if (sessionPoll[sid]) return;
+  let lastUserMsg = new Date().toISOString();
+  sessionPoll[sid] = setInterval(async () => {
+    if (currentSession?.session_id !== sid) return;
+    try {
+      const msgs = await (await fetch(`/api/agent/handoff/messages/${sid}`)).json();
+      const liveMsgs = msgs.filter(m => m.source === 'handoff');
+      if (liveMsgs.length > 0) {
+        const lastTs = liveMsgs[liveMsgs.length - 1].timestamp;
+        if (lastTs > lastUserMsg) {
+          lastUserMsg = lastTs;
+          // Full re-render catches any messages SSE may have missed
+          renderMessages(msgs);
+          if (!document.hasFocus()) notify('New message from user');
+        }
+      }
+    } catch(_) {}
+  }, 3000);
+}
+
+// ── SEND REPLY ────────────────────────────────────────────────────────────────
+async function sendReply() {
+  const inp = document.getElementById('agent-input');
+  if (!inp || !currentSession) return;
+  const msg = inp.value.trim();
+  if (!msg) return;
+
+  const isNote = document.getElementById('note-mode-btn')?.classList.contains('active');
+  inp.value = '';
+  inp.style.height = '';
+
+  if (isNote) {
+    // Save internal note
+    await fetch(`/api/agent/notes/${currentBotId}/${currentSession.session_id}`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ note: msg })
+    }).catch(() => {});
+    // Show note inline
+    const el = document.getElementById('chat-messages-op');
+    if (el) {
+      const div = document.createElement('div');
+      div.className = 'msg-row note';
+      div.innerHTML = `<div class="msg-label">Internal Note</div><div class="msg-bubble">${esc(msg)}</div><div class="msg-time">Just now</div>`;
+      el.appendChild(div);
+      el.scrollTop = el.scrollHeight;
+    }
+    return;
+  }
+
+  // Send to user
+  try {
+    await fetch('/api/agent/handoff/reply', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ session_id: currentSession.session_id, message: msg, role: 'agent' })
+    });
+    appendMessage('agent', msg, new Date().toISOString());
+  } catch(e) { showToast('Failed to send message'); }
+}
+
+function handleAgentKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendReply(); }
+  if (e.key === 'Escape') closeCanned();
+}
+
+let typingTimeout = null;
+function handleAgentInput(inp) {
+  // Auto-resize
+  inp.style.height = 'auto';
+  inp.style.height = Math.min(inp.scrollHeight, 120) + 'px';
+
+  // /shortcut lookup
+  const val = inp.value;
+  if (val.startsWith('/')) {
+    const q       = val.slice(1).toLowerCase();
+    const matches = cannedData.filter(c => c.shortcut.startsWith(q));
+    if (matches.length) { renderCannedDropdown(matches, inp); return; }
+  }
+  closeCanned();
+
+  // Send typing indicator to user
+  clearTimeout(typingTimeout);
+  fetch(`/api/agent/handoff/typing/${currentSession?.session_id}`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ typing: true })
+  }).catch(() => {});
+  typingTimeout = setTimeout(() => {
+    fetch(`/api/agent/handoff/typing/${currentSession?.session_id}`, {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ typing: false })
+    }).catch(() => {});
+  }, 2000);
+}
+
+function toggleNoteMode() {
+  const btn = document.getElementById('note-mode-btn');
+  if (!btn) return;
+  btn.classList.toggle('active');
+  const inp = document.getElementById('agent-input');
+  if (!inp) return;
+  const isNote = btn.classList.contains('active');
+  inp.placeholder = isNote ? 'Internal note (not shown to user)…' : 'Reply as agent… or /shortcut';
+  inp.style.color = isNote ? 'var(--amber)' : 'var(--text)';
+}
+
+// ── CANNED RESPONSES ──────────────────────────────────────────────────────────
+async function loadCanned() {
+  if (!currentBotId) return;
+  try {
+    cannedData = await (await fetch(`/api/agent/canned/${currentBotId}`)).json();
+    renderRightCanned();
+  } catch(_) { cannedData = []; }
+}
+
+function renderRightCanned() {
+  const el = document.getElementById('rp-canned');
+  if (!el) return;
+  if (!cannedData.length) { el.innerHTML = '<span>No canned responses.</span>'; return; }
+  el.innerHTML = cannedData.map(c => `
+    <div onclick="insertCanned('${c.content.replace(/'/g,"\\'")}','${c.shortcut}')"
+      style="padding:6px 10px;border-radius:8px;cursor:pointer;background:var(--surface2);border:1px solid var(--border);transition:.1s;"
+      onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+      <div class="canned-shortcut">/${c.shortcut}</div>
+      <div class="canned-text">${esc(c.content.slice(0, 70))}</div>
+    </div>
+  `).join('');
+}
+
+function renderCannedDropdown(items, inp) {
+  const dd = document.getElementById('canned-dropdown');
+  if (!dd) return;
+  dd.innerHTML = items.map(c => `
+    <div class="canned-item" onclick="insertCannedFromDD('${c.content.replace(/'/g,"\\'")}')">
+      <div class="canned-shortcut">/${c.shortcut}</div>
+      <div class="canned-text">${esc(c.content.slice(0, 80))}</div>
+    </div>
+  `).join('');
+  dd.classList.add('show');
+}
+
+function insertCannedFromDD(text) {
+  const inp = document.getElementById('agent-input');
+  if (inp) { inp.value = text; inp.focus(); }
+  closeCanned();
+}
+
+function insertCanned(text, shortcut) {
+  const inp = document.getElementById('agent-input');
+  if (inp) { inp.value = text; inp.focus(); }
+}
+
+function toggleCanned() {
+  const dd = document.getElementById('canned-dropdown');
+  if (!dd) return;
+  if (dd.classList.contains('show')) { closeCanned(); return; }
+  renderCannedDropdown(cannedData);
+  dd.classList.add('show');
+}
+function closeCanned() {
+  document.getElementById('canned-dropdown')?.classList.remove('show');
+}
+
+// ── RESOLVE SESSION ───────────────────────────────────────────────────────────
+async function resolveSession(sid) {
+  if (!confirm('Mark this session as resolved? The user will be notified.')) return;
+  try {
+    await fetch(`/api/agent/handoff/resolve/${sid}`, { method: 'POST' });
+    showToast('Session resolved');
+    // Update local state
+    const s = allSessions.find(x => x.session_id === sid);
+    if (s) s.status = 'resolved';
+    if (currentSession?.session_id === sid) {
+      currentSession.status = 'resolved';
+      // Rebuild panel without input
+      buildChatPanel(currentSession);
+      await loadMessages(sid);
+    }
+    renderSessionList();
+    await loadSessions();
+  } catch(_) { showToast('Failed to resolve session'); }
+}
+
+// ── USER PROFILE ──────────────────────────────────────────────────────────────
+async function loadUserProfile(session, retryCount = 0) {
+  const el = document.getElementById('rp-user-info');
+  if (!el) return;
+
+  // Use data already embedded in the session object from get_handoff_sessions
+  // which joins user_info directly in SQL — no extra fetch needed
+  let displayName  = session.user_name || session.user_name_from_info || null;
+  let displayEmail = session.user_email_from_info || null;
+  let displayPhone = session.user_phone_from_info || null;
+
+  // If still missing, fetch fresh from server (handles race where save arrives after session load)
+  if (!displayName && !displayEmail && retryCount < 5) {
+    try {
+      const fresh = await fetch(`/api/agent/handoff/sessions/${currentBotId}`).then(r => r.json());
+      const s = fresh.find(x => x.session_id === session.session_id);
+      if (s) {
+        displayName  = s.user_name || s.user_name_from_info || null;
+        displayEmail = s.user_email_from_info || null;
+        displayPhone = s.user_phone_from_info || null;
+        // Update local cache
+        const idx = allSessions.findIndex(x => x.session_id === session.session_id);
+        if (idx >= 0) allSessions[idx] = s;
+      }
+    } catch(_) {}
+
+    if (!displayName && !displayEmail) {
+      const delay = [2000, 3000, 5000, 7000, 10000][retryCount];
+      setTimeout(() => loadUserProfile(session, retryCount + 1), delay);
+    }
+  }
+
+  el.innerHTML = `
+    <div class="rp-row">
+      <span class="rp-label">Name</span>
+      <span class="rp-value" style="${displayName ? 'color:var(--text);font-weight:600;' : 'color:var(--text3);font-style:italic;'}">
+        ${displayName ? esc(displayName) : (retryCount < 5 ? '<span style="color:var(--amber);">Collecting…</span>' : 'Not collected')}
+      </span>
+    </div>
+    <div class="rp-row">
+      <span class="rp-label">Email</span>
+      <span class="rp-value">
+        ${displayEmail
+          ? `<a href="mailto:${esc(displayEmail)}" style="color:var(--accent);">${esc(displayEmail)}</a>`
+          : `<span style="color:var(--text3);font-style:italic;">${retryCount < 5 ? 'Collecting…' : 'Not collected'}</span>`}
+      </span>
+    </div>
+    <div class="rp-row">
+      <span class="rp-label">Phone</span>
+      <span class="rp-value" style="${displayPhone ? '' : 'color:var(--text3);font-style:italic;'}">
+        ${displayPhone || (retryCount < 5 ? 'Collecting…' : 'Not collected')}
+      </span>
+    </div>
+    <div class="rp-row">
+      <span class="rp-label">Session</span>
+      <span class="rp-value" style="font-family:'JetBrains Mono',monospace;font-size:10px;word-break:break-all;">${esc(session.session_id)}</span>
+    </div>
+  `;
+
+  // Lead score
+  try {
+    const leads = await fetch(`/api/agent/leads/${currentBotId}`).then(r => r.json());
+    const lead  = leads.find(l => l.session_id === session.session_id);
+    const leadEl = document.getElementById('rp-lead');
+    if (leadEl && lead) {
+      const color = lead.score >= 70 ? 'var(--red)' : lead.score >= 40 ? 'var(--amber)' : 'var(--accent)';
+      leadEl.innerHTML = `
+        <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px;">
+          <span style="font-size:20px;font-weight:800;color:${color};">${lead.score}</span>
+          <span style="font-size:11px;color:var(--text3);">${lead.intent}</span>
+        </div>
+        <div class="score-bar"><div class="score-fill" style="width:${lead.score}%;background:${color};"></div></div>`;
+    }
+  } catch(_) {}
+}
+
+
+
+// ── INTERNAL NOTES ────────────────────────────────────────────────────────────
+// ── EMAIL FROM HANDOFF ────────────────────────────────────────────────────────
+let emailTemplatesCache = [];
+
+function openEmailCompose() {
+  // Ensure right panel is visible
+  if (!rightOpen) {
+    rightOpen = true;
+    document.getElementById('right-panel').classList.remove('collapsed');
+  }
+  // Force the panel open and fill it
+  const panel = document.getElementById('email-panel');
+  if (!panel) return;
+  const wasHidden = panel.style.display === 'none';
+  panel.style.display = 'block';
+  panel.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  // Only auto-fill on first open (not if already open)
+  if (wasHidden) toggleEmailPanel();
+}
+
+async function toggleEmailPanel() {
+  const panel = document.getElementById('email-panel');
+  const btn   = document.getElementById('email-compose-btn');
+  const isHidden = panel.style.display === 'none' || panel.style.display === '';
+
+  if (isHidden) {
+    panel.style.display = 'block';
+    if (btn) btn.style.display = 'none';
+
+    // Auto-fill To from user profile
+    const toEl = document.getElementById('email-to');
+    if (currentSession) {
+      const displayEmail = currentSession.user_email_from_info || null;
+      if (displayEmail) {
+        toEl.value = displayEmail;
+      } else {
+        // Fallback: fetch directly
+        const user = await fetch(`/api/agent/user-info/by-session/${encodeURIComponent(currentSession.session_id)}`)
+          .then(r => r.json()).catch(() => ({}));
+        toEl.value = user?.email || '';
+      }
+    }
+
+    // Use pre-loaded cache or re-fetch all if empty
+    if (!emailTemplatesCache.length) {
+      await preloadEmailTemplates();
+    }
+    rebuildTemplateDropdown();
+
+  } else {
+    panel.style.display = 'none';
+    if (btn) btn.style.display = 'flex';
+  }
+}
+
+function syncHDEmail() {
+  const ed = document.getElementById('email-body-editor');
+  if (ed) document.getElementById('email-body').value = ed.innerHTML;
+}
+
+function fillFromTemplate() {
+  const id  = parseInt(document.getElementById('email-template-select').value);
+  const t   = emailTemplatesCache.find(x => x.id === id);
+  if (!t) return;
+
+  const name  = currentSession?.user_name || currentSession?.user_name_from_info || 'there';
+  const email = document.getElementById('email-to').value;
+  const sid   = currentSession?.session_id || '';
+
+  document.getElementById('email-subject').value = t.subject
+    .replace(/\{\{name\}\}/g, name).replace(/\{\{email\}\}/g, email).replace(/\{\{session_id\}\}/g, sid);
+
+  const bodyHtml = t.html_body
+    .replace(/\{\{name\}\}/g, name).replace(/\{\{email\}\}/g, email).replace(/\{\{session_id\}\}/g, sid);
+  document.getElementById('email-body-editor').innerHTML = bodyHtml;
+  document.getElementById('email-body').value = bodyHtml;
+}
+
+async function sendEmailNow() {
+  syncHDEmail();
+  const to      = document.getElementById('email-to').value.trim();
+  const subject = document.getElementById('email-subject').value.trim();
+  const body    = document.getElementById('email-body').value.trim();
+  const result  = document.getElementById('email-send-result');
+
+  if (!to || !subject || !body) {
+    result.style.color = 'var(--red)';
+    result.textContent = 'Fill in To, Subject and Message.';
+    return;
+  }
+
+  result.style.color = 'var(--muted)';
+  result.textContent = 'Sending…';
+
+  try {
+    const r = await fetch('/api/email/send', {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({ to, subject, html: body, text: body.replace(/<[^>]+>/g,'') })
+    });
+    const d = await r.json();
+    if (d.status === 'sent') {
+      result.style.color = 'var(--green)';
+      result.textContent = '✓ Email sent!';
+      setTimeout(() => {
+        document.getElementById('email-panel').style.display = 'none';
+        const btn = document.getElementById('email-compose-btn');
+        if (btn) btn.style.display = 'flex';
+        result.textContent = '';
+        document.getElementById('email-body-editor').innerHTML = '';
+        document.getElementById('email-body').value = '';
+        document.getElementById('email-to').value = '';
+        document.getElementById('email-subject').value = '';
+      }, 2000);
+    } else {
+      result.style.color = 'var(--red)';
+      result.textContent = '✗ ' + (d.msg || 'Failed to send');
+    }
+  } catch(e) {
+    result.style.color = 'var(--red)';
+    result.textContent = '✗ Network error';
+  }
+}
+
+async function loadNotes(session) {
+  const el = document.getElementById('notes-list');
+  if (!el) return;
+  try {
+    const notes = await (await fetch(`/api/agent/notes/${currentBotId}/${session.session_id}`)).json();
+    el.innerHTML = notes.map(n => `
+      <div style="background:rgba(245,158,11,.06);border:1px solid rgba(245,158,11,.15);border-radius:8px;padding:8px 10px;">
+        <div style="font-size:11px;color:var(--amber);font-style:italic;">${esc(n.note)}</div>
+        <div style="font-size:9.5px;color:var(--text3);margin-top:3px;">${fmtTime(n.created_at)}</div>
+      </div>
+    `).join('');
+  } catch(_) {}
+}
+
+async function saveNote() {
+  const inp  = document.getElementById('note-input');
+  const note = inp?.value.trim();
+  if (!note || !currentSession) return;
+  await fetch(`/api/agent/notes/${currentBotId}/${currentSession.session_id}`, {
+    method: 'POST', headers: {'Content-Type':'application/json'},
+    body: JSON.stringify({ note })
+  }).catch(() => {});
+  inp.value = '';
+  loadNotes(currentSession);
+  showToast('Note saved');
+}
+
+// ── HELPERS ──────────────────────────────────────────────────────────────────
+function resetChatPanel() {
+  document.getElementById('chat-panel').innerHTML = `
+    <div id="empty-chat">
+      <svg fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24" style="width:48px;height:48px;margin-bottom:16px;opacity:.3;">
+        <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+      </svg>
+      <h3 style="font-size:15px;font-weight:600;color:var(--text2);margin-bottom:6px;">Select a session</h3>
+      <p style="font-size:12px;line-height:1.6;">Choose a pending handoff from the list.</p>
+    </div>`;
+}
+
+function toggleRightPanel() {
+  rightOpen = !rightOpen;
+  document.getElementById('right-panel').classList.toggle('collapsed', !rightOpen);
+}
+
+function esc(str) {
+  return String(str || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function fmtTime(ts) {
+  if (!ts) return '—';
+  try {
+    const d = new Date(ts);
+    const now = new Date();
+    const diff = (now - d) / 1000;
+    if (diff < 60)   return 'just now';
+    if (diff < 3600) return Math.round(diff/60) + 'm ago';
+    if (diff < 86400)return Math.round(diff/3600) + 'h ago';
+    return d.toLocaleDateString();
+  } catch(_) { return ts; }
+}
+
+function notify(msg) {
+  const t = document.getElementById('notif-toast');
+  document.getElementById('notif-text').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 4000);
+}
+
+function showToast(msg) { notify(msg); }
+
+init();
+</script>
+</body>
+</html>
